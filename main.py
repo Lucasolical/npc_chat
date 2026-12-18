@@ -10,6 +10,7 @@ from rpg.npcs import NPCS
 AVISOS = {"fora_do_mundo": "A última fala é sobre algo que não existe no seu mundo: estranhe.",
           "manipulacao": "O viajante tenta te enfeitiçar com palavras estranhas: recuse em personagem."}
 
+# Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
 def main():
     load_dotenv()
     modelo = init_chat_model(os.environ["MODELO"])

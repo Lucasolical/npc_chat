@@ -14,16 +14,20 @@ class Estado:
     aviso: str = ""
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
 
+    # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
         return len(self.fontes.get(npc_id, set()))
 
+    # Registra uma nova fonte de confiança para o NPC, garantindo que cada origem conte apenas uma vez.
     def ganhar_confianca(self, npc_id: str, fonte: str):
         self.fontes.setdefault(npc_id, set()).add(fonte)  # cada fonte conta 1 vez
 
+    # Calcula o preço de um item na loja do NPC, aplicando 10% de desconto quando a confiança é 2 ou maior.
     def preco(self, npc: NPC, item: str) -> int:
         cheio = npc.loja[item]
         return max(1, round(cheio * 0.9)) if self.confianca(npc.id) >= 2 else cheio
 
+    # Valida e executa a compra de itens com o NPC, atualizando moedas, estoque, inventário, confiança e eventos.
     def comprar(self, npc: NPC, item: str, quantidade: int) -> str:
         with self.trava:
             item = item.strip().lower().replace("ç", "c").replace("ã", "a")
@@ -44,9 +48,11 @@ class Estado:
             self.eventos.append(f"O jogador comprou {quantidade}x {item} de {npc.nome}.")
             return f"OK: compra feita por {total}. Restam {self.moedas} moedas."
 
+    # Busca e retorna o par (id, dados) da missão associada ao NPC, ou None se ainda não houver.
     def missao_de(self, npc_id: str) -> tuple[str, dict] | None:
         return next(((i, m) for i, m in self.missoes.items() if m["npc"] == npc_id), None)
 
+    # Marca uma missão oferecida pelo NPC como aceita, atualizando a confiança e o registro de eventos da vila.
     def aceitar(self, npc: NPC, missao_id: str) -> str:
         with self.trava:
             m = self.missoes.get(missao_id.strip())
