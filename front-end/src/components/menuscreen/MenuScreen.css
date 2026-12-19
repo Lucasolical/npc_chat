@@ -1,0 +1,98 @@
+.menu-screen {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  padding: clamp(6.25rem, 15vh, 12rem) 5vw;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  color: #fff0de;
+  font: 700 clamp(1.125rem, min(2.8vh, 2.8vw), 2rem)/1.4 'Cormorant Garamond', serif;
+  text-shadow: 0 1px 2px #280b16, 0 2px 6px #280b16;
+}
+
+.menu-screen::before {
+  content: '';
+  position: fixed;
+  inset: -12px;
+  z-index: -1;
+  background:
+    linear-gradient(rgb(40 11 22 / 55%), rgb(40 11 22 / 55%)),
+    url('../../assets/opening_no_index.png') center / cover no-repeat;
+  filter: blur(4px);
+}
+
+.menu-screen h1 {
+  position: absolute;
+  top: clamp(1rem, 3vh, 2rem);
+  margin: 0;
+  text-align: center;
+  color: #f5e6d0;
+  font: 400 clamp(2.25rem, 6vh, 5rem)/1.1 'Pirata One', serif;
+  letter-spacing: 0.045em;
+}
+
+.menu-screen h1 svg {
+  display: block;
+  width: 3.2em;
+  margin: 0.12em auto 0;
+  color: #c49a58;
+  filter: drop-shadow(0 1px 2px #280b16);
+}
+
+.menu-screen h2 {
+  color: #ffd478;
+  font: 400 1.2em/1.4 'Pirata One', serif;
+  letter-spacing: 0.04em;
+  margin: 0 0 0.4em;
+}
+
+.menu-screen .menu-button {
+  color: #fff0de;
+  text-shadow: inherit;
+  transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.menu-screen .menu-button:focus-visible,
+.menu-screen .volume-slider:has(input:focus-visible) {
+  outline: none;
+  box-shadow: 0 2px #ffe5a6, 0 4px #280b16;
+}
+
+.menu-screen .menu-button:is(:hover, :focus-visible) {
+  color: #ffd478;
+  transform: scale(1.05);
+  text-shadow: 0 1px 2px #280b16, 0 2px 7px #280b16, 0 0 0.3em #ffa54c66;
+}
+
+.menu-screen .menu-button:active {
+  color: #c49a58;
+}
+
+.menu-screen .back-button {
+  transform-origin: left center;
+}
+
+.menu-screen .back-button .menu-ember {
+  box-sizing: content-box;
+  width: min(0.58em, 2.6vw);
+  right: 100%;
+  padding-right: min(0.28em, 1vw);
+}
+
+.menu-screen .back-button:is(:hover, :focus-visible) .menu-ember {
+  pointer-events: all;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-screen .menu-button,
+  .menu-screen .menu-button::before,
+  .menu-screen .menu-ember {
+    transition: none;
+  }
+
+  .menu-screen .menu-button:is(:hover, :focus-visible) {
+    transform: none;
+  }
+}

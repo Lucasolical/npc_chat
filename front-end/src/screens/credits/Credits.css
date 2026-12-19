@@ -1,0 +1,23 @@
+/* Allow the vertical scrollbar to share the viewport on narrow screens. */
+body:has(.credits) {
+  min-width: 0;
+}
+
+.credits-list {
+  display: grid;
+  gap: clamp(0.875rem, 2.5vh, 1.75rem);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.credits-list h2 {
+  font-size: 1.14em;
+  margin-bottom: 0.25em;
+}
+
+.credits-list ul,
+.credits-list p {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

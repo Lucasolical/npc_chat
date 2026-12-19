@@ -1,0 +1,34 @@
+.goodbye {
+  position: relative;
+  min-height: max(100dvh, 18rem);
+  background: linear-gradient(to bottom, #100608 70%, #1b080c 80%, #3a0f19 92%, #581525);
+}
+
+.goodbye .game-title {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  /* Match the width of "Ashes" without letting the SVG impose its default 300px. */
+  width: 5.7em;
+  font-size: min(14vw, clamp(8dvh, 7.9vw, 14dvh));
+}
+
+.goodbye p {
+  position: absolute;
+  top: 82%;
+  transform: translateY(-50%);
+  margin: 0;
+  width: 100%;
+  padding-inline: 5vw;
+  text-align: center;
+  text-wrap: balance;
+  font: 600 clamp(1.125rem, 3.2vmin, 2.25rem)/1.4 'Cormorant Garamond', serif;
+  color: #fff0de;
+}
+
+@media (max-height: 32rem) {
+  .goodbye .game-title {
+    font-size: min(14vw, 11.5dvh);
+  }
+}

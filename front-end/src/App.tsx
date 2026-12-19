@@ -1,7 +1,9 @@
+import Menu from './screens/menu/Menu'
+
 function App() {
   return (
     <main>
-      <h1>NPC Chat</h1>
+      <Menu />
     </main>
   )
 }
