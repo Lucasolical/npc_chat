@@ -3,6 +3,14 @@ from dataclasses import dataclass, field
 from threading import Lock
 from .npcs import NPC
 
+#periodos do dia:
+#nome, inicio, fim
+PERIODOS = (
+    ("manhã", 5 * 60, 9 * 60),
+    ("meio_dia", 9 * 60, 13 * 60),
+    ("tarde", 13 * 60, 17 * 60),
+)
+
 @dataclass
 class Estado:
     moedas: int = 50
@@ -13,6 +21,31 @@ class Estado:
     eventos: list[str] = field(default_factory=list)           # conhecidos na vila
     aviso: str = ""
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
+
+    #passagem do tempo:
+    minuto_do_dia: int = 5 * 60
+    minutos_por_interacao: int = 30 #8 interações, se fosse 20 mins seriam 12
+
+    def exibe_tempo(self) -> str:
+        horas, minutos = divmod(self.minuto_do_dia, 60)
+        return f"{horas:02d}: {minutos:02d}"
+
+
+    def periodo_atual(self):
+        for nome, inicio, fim in PERIODOS:
+            if inicio <= self.minuto_do_dia < fim:
+                return nome
+        return None
+
+    def avancar_tempo(self):
+        if self.periodo_atual() is None:
+            return False
+        
+        self.minuto_do_dia = min(
+            self.minuto_do_dia + self.minutos_por_interacao, 17*60,
+        )
+        return True
+
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
