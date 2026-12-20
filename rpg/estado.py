@@ -1,7 +1,17 @@
 """Regras do jogo em Python puro: o LLM narra, o código decide."""
 from dataclasses import dataclass, field
 from threading import Lock
-from .npcs import NPC
+from .npcs import NPC, NPCS
+
+LIMITE_VISITAS = 3
+
+PERIODOS = (
+    ("manha", "08:00"),
+    ("meio_dia", "12:00"),
+    ("tarde", "16:00"),
+    ("noite", "20:00"),
+)
+
 
 @dataclass
 class Estado:
@@ -14,6 +24,65 @@ class Estado:
     eventos: list[str] = field(default_factory=list)           # conhecidos na vila
     aviso: str = ""
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
+    local_atual: str | None = None
+    locais_visitados: list[str] = field(default_factory=list)
+
+    def iniciar_visita(self, npc_id: str) -> str:
+        with self.trava:
+            if self.anoiteceu():
+                return "RECUSADO: já anoiteceu."
+            if self.local_atual is not None:
+                return "RECUSADO: já existe uma visita ativa."
+            if npc_id not in NPCS:
+                return "RECUSADO: estabelecimento inexistente."
+            if npc_id in self.locais_visitados:
+                return "RECUSADO: estabelecimento já visitado."
+            self.local_atual = npc_id
+            return "OK: visita iniciada."
+
+    def encerrar_visita(self) -> str:
+            if self.local_atual is None:
+                return "RECUSADO: não há visita ativa."
+            self.locais_visitados.append(self.local_atual)
+            self.local_atual = None
+            return "OK: visita encerrada."
+
+    def periodo_atual(self) -> str:
+        return PERIODOS[len(self.locais_visitados)][0]
+
+    def horario_atual(self) -> str:
+        return PERIODOS[len(self.locais_visitados)][1]
+
+    def visitas_restantes(self) -> int:
+        return LIMITE_VISITAS - len(self.locais_visitados)
+
+    def anoiteceu(self) -> bool:
+        return len(self.locais_visitados) >= LIMITE_VISITAS
+
+    def locais_disponiveis(self) -> list[str]:
+        if self.local_atual is not None or self.anoiteceu():
+            return []
+        return [npc_id for npc_id in NPCS if npc_id not in self.locais_visitados]
+
+    def pode_conversar(self, npc_id: str) -> bool:
+        return (
+            self.local_atual is not None
+            and self.local_atual == npc_id
+            and not self.anoiteceu()
+        )
+
+    def status_visitas(self) -> dict:
+        with self.trava:
+            return {
+                "periodo": self.periodo_atual(),
+                "horario": self.horario_atual(),
+                "local_atual": self.local_atual,
+                "locais_visitados": self.locais_visitados.copy(),
+                "locais_disponiveis": self.locais_disponiveis(),
+                "visitas_encerradas": len(self.locais_visitados),
+                "visitas_restantes": self.visitas_restantes(),
+                "noite": self.anoiteceu(),
+            }
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
