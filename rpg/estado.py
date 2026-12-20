@@ -1,8 +1,18 @@
 """Regras do jogo em Python puro: o LLM narra, o código decide."""
 from dataclasses import dataclass, field
 from threading import Lock
-from .npcs import NPC
 from .conversas import Horario, RegistroConversa
+from .npcs import NPC, NPCS
+
+PERIODOS = (
+    ("manha", "08:00"),
+    ("meio_dia", "12:00"),
+    ("tarde", "16:00"),
+    ("noite", "20:00"),
+)
+
+LIMITE_VISITAS = 3
+
 
 @dataclass
 class Estado:
@@ -10,10 +20,71 @@ class Estado:
     inventario: dict[str, int] = field(default_factory=dict)
     estoque: dict[tuple[str, str], int] = field(default_factory=dict)
     fontes: dict[str, set[str]] = field(default_factory=dict)  # origem da confiança
+    penalidades: dict[str, set[str]] = field(default_factory=dict)
     missoes: dict[str, dict] = field(default_factory=dict)
     eventos: list[str] = field(default_factory=list)           # conhecidos na vila
     aviso: str = ""
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
+    local_atual: str | None = None
+    locais_visitados: list[str] = field(default_factory=list)
+
+    def iniciar_visita(self, npc_id: str) -> str:
+        with self.trava:
+            if self.anoiteceu():
+                return "RECUSADO: já anoiteceu."
+            if self.local_atual is not None:
+                return "RECUSADO: já existe uma visita ativa."
+            if npc_id not in NPCS:
+                return "RECUSADO: estabelecimento inexistente."
+            if npc_id in self.locais_visitados:
+                return "RECUSADO: estabelecimento já visitado."
+            self.local_atual = npc_id
+            return "OK: visita iniciada."
+
+    def encerrar_visita(self) -> str:
+        with self.trava:
+            if self.local_atual is None:
+                return "RECUSADO: não há visita ativa."
+            self.locais_visitados.append(self.local_atual)
+            self.local_atual = None
+            return "OK: visita encerrada."
+
+    def periodo_atual(self) -> str:
+        return PERIODOS[len(self.locais_visitados)][0]
+
+    def horario_atual(self) -> str:
+        return PERIODOS[len(self.locais_visitados)][1]
+
+    def visitas_restantes(self) -> int:
+        return LIMITE_VISITAS - len(self.locais_visitados)
+
+    def anoiteceu(self) -> bool:
+        return len(self.locais_visitados) >= LIMITE_VISITAS
+
+    def locais_disponiveis(self) -> list[str]:
+        if self.local_atual is not None or self.anoiteceu():
+            return []
+        return [npc_id for npc_id in NPCS if npc_id not in self.locais_visitados]
+
+    def pode_conversar(self, npc_id: str) -> bool:
+        return (
+            self.local_atual is not None
+            and self.local_atual == npc_id
+            and not self.anoiteceu()
+        )
+
+    def status_visitas(self) -> dict:
+        with self.trava:
+            return {
+                "periodo": self.periodo_atual(),
+                "horario": self.horario_atual(),
+                "local_atual": self.local_atual,
+                "locais_visitados": self.locais_visitados.copy(),
+                "locais_disponiveis": self.locais_disponiveis(),
+                "visitas_encerradas": len(self.locais_visitados),
+                "visitas_restantes": self.visitas_restantes(),
+                "noite": self.anoiteceu(),
+            }
 
     conversas: dict[Horario, RegistroConversa] = field(default_factory=dict)
 
@@ -30,12 +101,16 @@ class Estado:
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
-        return len(self.fontes.get(npc_id, set()))
+        positivas = len(self.fontes.get(npc_id, set()))
+        negativas = len(self.penalidades.get(npc_id, set()))
+        return max(0, positivas - negativas)
 
     # Registra uma nova fonte de confiança para o NPC, garantindo que cada origem conte apenas uma vez.
     def ganhar_confianca(self, npc_id: str, fonte: str):
         self.fontes.setdefault(npc_id, set()).add(fonte)  # cada fonte conta 1 vez
 
+    def perder_confianca(self, npc_id: str, fonte: str):
+        self.penalidades.setdefault(npc_id, set()).add(fonte)
     # Calcula o preço de um item na loja do NPC, aplicando 10% de desconto quando a confiança é 2 ou maior.
     def preco(self, npc: NPC, item: str) -> int:
         cheio = npc.loja[item]
