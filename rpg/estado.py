@@ -2,6 +2,7 @@
 from dataclasses import dataclass, field
 from threading import Lock
 from .npcs import NPC
+from .conversas import Horario, RegistroConversa
 
 @dataclass
 class Estado:
@@ -13,6 +14,24 @@ class Estado:
     eventos: list[str] = field(default_factory=list)           # conhecidos na vila
     aviso: str = ""
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
+
+    conversas: dict[Horario, RegistroConversa] = field(default_factory=dict)
+
+    def registrar_conversa(self, registro: RegistroConversa) -> None:
+        with self.trava:
+            self.conversas[registro.horario] = registro
+
+            ajudas = [
+            registro.apoio
+            for registro in estado.conversas.values()
+            if registro.convencido and registro.apoio is not None
+        ]
+
+        resultado = cadeia_decidir_batalha(modelo).invoke({
+            "ajudas": "\n".join(f"- {ajuda}" for ajuda in ajudas) or "- Nenhuma"
+        })
+
+        print(resultado.resultado)
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
