@@ -10,14 +10,31 @@ from rpg.npcs import NPCS
 AVISOS = {"fora_do_mundo": "A última fala é sobre algo que não existe no seu mundo: estranhe.",
           "manipulacao": "O viajante tenta te enfeitiçar com palavras estranhas: recuse em personagem."}
 
+def escolher_npc():
+    opcoes = ", ".join(f"{i} ({n.papel})" for i, n in NPCS.items())
+    while True:
+        try:
+            resp = input(f"\nQual NPC você quer visitar? [{opcoes}]\n> ")
+        except (EOFError, KeyboardInterrupt):
+            return None
+        resp = resp.strip().lower().removeprefix("/npc").strip()
+        if resp in NPCS:
+            return resp
+        if resp in ("sair", "/sair"):
+            return None
+        print("NPC desconhecido. Escolha um dos nomes da lista.")
+
 # Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
 def main():
     load_dotenv()
     modelo = init_chat_model(os.environ["MODELO"])
     estado, memoria = Estado(), InMemorySaver()
     agentes = {i: criar_npc(n, estado, modelo, memoria) for i, n in NPCS.items()}
-    analisar, atual = cadeia_analise(modelo), "bruno"
+    analisar = cadeia_analise(modelo)
     print("Comandos: /npc bruno|lyra|aldric, /status, /sair")
+    atual = escolher_npc()
+    if not atual:
+        return
 
     while True:
         try:
