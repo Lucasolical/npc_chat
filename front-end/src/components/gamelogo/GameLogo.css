@@ -2,9 +2,9 @@
   margin: 0;
   white-space: nowrap;
   text-align: center;
-  font: 400 1em/1 'Pirata One', serif;
+  font: 400 1em/1 var(--font-title);
   letter-spacing: 0.045em;
-  color: #f5e6d0;
+  color: var(--color-ivory-title);
   filter: drop-shadow(0 1px 1px #321018) drop-shadow(0 3px 5px #321018);
 }
 
@@ -20,5 +20,5 @@
 .game-title svg {
   display: block;
   width: 100%;
-  color: #eac081;
+  color: var(--color-gold-aged);
 }

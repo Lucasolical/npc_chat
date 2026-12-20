@@ -6,8 +6,8 @@
   place-items: center;
   padding: 6dvh 5vw;
   background: #050304;
-  color: #fff0de;
-  font: 600 clamp(1.375rem, 2.45vw, 2.375rem)/1.4 'Cormorant Garamond', serif;
+  color: var(--color-ivory);
+  font: 600 clamp(1.375rem, 2.45vw, 2.375rem)/1.4 var(--font-text);
   text-align: center;
   text-wrap: balance;
   outline: none;
@@ -20,7 +20,7 @@
   inset: 0;
   background:
     radial-gradient(ellipse 65% 62% at 50% 108%, #80321e66, transparent 85%),
-    linear-gradient(#100608 12%, #1b080c 70%, #3a0f19);
+    linear-gradient(var(--color-wine-darkest) 12%, var(--color-wine-dark) 70%, var(--color-wine-deep));
   opacity: var(--glow);
 }
 
@@ -39,7 +39,7 @@
   font-size: clamp(1.875rem, 3.9vw, 3.5rem);
   font-weight: 700;
   line-height: 1.22;
-  color: #eac081;
+  color: var(--color-gold-aged);
   text-shadow: 0 0 0.65em #80321e44;
 }
 
@@ -52,7 +52,7 @@
   min-height: 44px;
   font-size: clamp(1.625rem, 2.6vw, 2.5rem);
   font-weight: 700;
-  color: #fff0de;
+  color: var(--color-ivory);
 }
 
 .prologue .menu-button:disabled {
@@ -61,12 +61,12 @@
 }
 
 .prologue .menu-button:enabled:is(:hover, :focus-visible) {
-  color: #ffd478;
-  text-shadow: 0 0 0.4em #ffa54c66;
+  color: var(--color-gold-highlight);
+  text-shadow: 0 0 0.4em var(--color-gold-glow);
 }
 
 .prologue .menu-button:enabled:active {
-  color: #c49a58;
+  color: var(--color-gold);
 }
 
 @media (prefers-reduced-motion: no-preference) {

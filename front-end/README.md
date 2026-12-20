@@ -1,78 +1,57 @@
-# React + TypeScript + Vite
+# Before the Ashes — Front-end
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Em Grimália, um viajante descobre que um dragão atacará a vila ao pôr do sol. Restam poucas horas para conhecer os habitantes, buscar ajuda e decidir quais lugares visitar.
 
-Currently, two official plugins are available:
+Este é um projeto acadêmico da disciplina de TELP do curso de Sistemas de Informação da Universidade do Estado da Bahia (UNEB). O front-end usa React, TypeScript, Vite, CSS e ESLint.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Como executar
 
-## React Compiler
+Use Node.js e npm. As versões instaladas do Vite e do ESLint são compatíveis em conjunto com Node.js `^20.19.0 || ^22.13.0 || >=24`. O projeto foi testado com Node.js 22.24.0 e npm 10.9.9.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+No diretório `front-end/`, instale as dependências do `package-lock.json` e inicie o servidor de desenvolvimento.
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem iniciar o back-end.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Comando | Finalidade |
+| --- | --- |
+| `npm run lint` | Verificar o código com ESLint. |
+| `npm run build` | Verificar a tipagem com TypeScript e gerar a versão de produção em `dist/`. |
+| `npm run preview` | Servir localmente a versão gerada pelo build. |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Estrutura do front-end
 
-```
+| Caminho | Responsabilidade |
+| --- | --- |
+| `src/main.tsx` e `src/App.tsx` | Iniciar o React, carregar os estilos globais e renderizar o menu. |
+| `src/screens/` | Reunir os componentes e estilos de cada tela. `menu/Menu.tsx` controla a navegação, as preferências e a seleção da trilha. |
+| `src/components/` | Compartilhar o logotipo, o símbolo da brasa e a estrutura de Opções e Créditos. |
+| `src/assets/` | Armazenar imagens, fontes, licenças das fontes e arquivos de áudio. |
+| `src/hooks/` | Controlar a reprodução de músicas e efeitos sonoros. |
+| `src/settings.ts` | Definir, validar, carregar e salvar as configurações. |
+| `src/index.css` | Registrar as fontes e definir as cores, famílias tipográficas e regras globais. |
+| `vite.config.ts` | Configurar o React no Vite e detectar a música opcional da introdução. |
+
+## Funcionalidades implementadas
+
+- **Menu principal** — navegação com mouse, setas para cima e para baixo ou Tab. Enter e Espaço ativam o botão em foco.
+- **Opções** — controle dos volumes, tela cheia, velocidade do texto e restauração dos valores padrão.
+- **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. O botão Começar permanece desabilitado. A vila ainda não é jogável.
+- **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
+
+Em Opções, Créditos e na introdução, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo.
+
+## Áudio e preferências
+
+O navegador pode exigir uma interação para iniciar a música. Winds of Valor acompanha o menu, as opções e os créditos. Quando a faixa local está disponível, a introdução começa com Throne of Storms desde o início. As trocas de música usam 600 ms de redução gradual do volume e 900 ms de entrada da nova faixa. Avançar na narrativa mantém a reprodução.
+
+As preferências ficam no `localStorage` do navegador, na chave `npc-chat.options`. Os padrões são 80% de volume geral, 60% de música, 80% de efeitos e velocidade Normal. As outras velocidades são Lenta e Rápida. Ao carregar, cada valor inválido ou ausente recebe o padrão correspondente.
+
+O volume geral multiplica o volume de cada categoria. Somente o clique recebe um fator adicional de `0.65`.
 
 ## Recursos externos e licenças
 
@@ -93,3 +72,9 @@ Segundo o resumo da licença do autor fornecido à equipe, as duas faixas podem 
 ### Música da introdução em desenvolvimento
 
 Para testar com uma cópia local autorizada, coloque `throne-of-storms.ogg` em `src/assets/audio/music/` antes de iniciar `npm run dev`. Reinicie o servidor se adicionar ou retirar o arquivo. O caminho está no `.gitignore` e a faixa fica fora do build de produção. Sem o arquivo local ou no build de produção, Winds of Valor continua tocando durante a introdução.
+
+## Créditos
+
+- **Desenvolvimento** — Felipe de Jesus Mendonça, Letícia da Mata Neri Santa Isabel, Lucas Oliveira Caldas e Sofia Macêdo Costa.
+- **Arte visual** — Letícia da Mata Neri Santa Isabel.
+- **Agradecimento especial** — José Grimaldo da Silva Filho.

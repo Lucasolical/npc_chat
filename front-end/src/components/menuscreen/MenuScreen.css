@@ -11,9 +11,9 @@ body:has(.menu-screen) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  color: #fff0de;
-  font: 700 clamp(1.125rem, min(2.8vh, 2.8vw), 2rem)/1.4 'Cormorant Garamond', serif;
-  text-shadow: 0 1px 2px #280b16, 0 2px 6px #280b16;
+  color: var(--color-ivory);
+  font: 700 clamp(1.125rem, min(2.8vh, 2.8vw), 2rem)/1.4 var(--font-text);
+  text-shadow: 0 1px 2px var(--color-wine), 0 2px 6px var(--color-wine);
 }
 
 .menu-screen::before {
@@ -22,7 +22,7 @@ body:has(.menu-screen) {
   inset: -12px;
   z-index: -1;
   background:
-    linear-gradient(rgb(40 11 22 / 55%), rgb(40 11 22 / 55%)),
+    linear-gradient(rgb(var(--color-wine-rgb) / 55%), rgb(var(--color-wine-rgb) / 55%)),
     url('../../assets/opening_no_index.png') center / cover no-repeat;
   filter: blur(4px);
 }
@@ -32,8 +32,8 @@ body:has(.menu-screen) {
   top: clamp(1rem, 3vh, 2rem);
   margin: 0;
   text-align: center;
-  color: #f5e6d0;
-  font: 400 clamp(2.25rem, 6vh, 5rem)/1.1 'Pirata One', serif;
+  color: var(--color-ivory-title);
+  font: 400 clamp(2.25rem, 6vh, 5rem)/1.1 var(--font-title);
   letter-spacing: 0.045em;
 }
 
@@ -41,19 +41,19 @@ body:has(.menu-screen) {
   display: block;
   width: 3.2em;
   margin: 0.12em auto 0;
-  color: #c49a58;
-  filter: drop-shadow(0 1px 2px #280b16);
+  color: var(--color-gold);
+  filter: drop-shadow(0 1px 2px var(--color-wine));
 }
 
 .menu-screen h2 {
-  color: #ffd478;
-  font: 400 1.2em/1.4 'Pirata One', serif;
+  color: var(--color-gold-highlight);
+  font: 400 1.2em/1.4 var(--font-title);
   letter-spacing: 0.04em;
   margin: 0 0 0.4em;
 }
 
 .menu-screen .menu-button {
-  color: #fff0de;
+  color: var(--color-ivory);
   text-shadow: inherit;
   transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease, filter 0.2s ease;
 }
@@ -61,17 +61,17 @@ body:has(.menu-screen) {
 .menu-screen .menu-button:focus-visible:not(:hover),
 .menu-screen .volume-slider:has(input:focus-visible) {
   outline: none;
-  box-shadow: 0 2px #ffe5a6, 0 4px #280b16;
+  box-shadow: 0 2px var(--color-gold-light), 0 4px var(--color-wine);
 }
 
 .menu-screen .menu-button:is(:hover, :focus-visible) {
-  color: #ffd478;
+  color: var(--color-gold-highlight);
   transform: scale(1.05);
-  text-shadow: 0 1px 2px #280b16, 0 2px 7px #280b16, 0 0 0.3em #ffa54c66;
+  text-shadow: 0 1px 2px var(--color-wine), 0 2px 7px var(--color-wine), 0 0 0.3em var(--color-gold-glow);
 }
 
 .menu-screen .menu-button:active {
-  color: #c49a58;
+  color: var(--color-gold);
 }
 
 .menu-screen .back-button {

@@ -1,3 +1,36 @@
+@font-face {
+  font-family: 'Pirata One';
+  src: url('./assets/fonts/pirataone/PirataOne-Regular.ttf') format('truetype');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('./assets/fonts/cormorantgaramond/CormorantGaramond.ttf') format('truetype');
+  font-weight: 600 700;
+  font-display: swap;
+}
+
+:root {
+  --font-title: 'Pirata One', serif;
+  --font-text: 'Cormorant Garamond', serif;
+
+  --color-ivory: #fff0de;
+  --color-ivory-title: #f5e6d0;
+
+  --color-gold: #c49a58;
+  --color-gold-highlight: #ffd478;
+  --color-gold-light: #ffe5a6;
+  --color-gold-aged: #eac081;
+  --color-gold-glow: #ffa54c66;
+
+  --color-wine-rgb: 40 11 22;
+  --color-wine: rgb(var(--color-wine-rgb));
+  --color-wine-darkest: #100608;
+  --color-wine-dark: #1b080c;
+  --color-wine-deep: #3a0f19;
+}
+
 * {
   box-sizing: border-box;
 }

@@ -48,7 +48,7 @@
   width: 100%;
   height: 4px;
   transform: translateY(-50%);
-  background: linear-gradient(to right, #c49a58 var(--level), rgb(40 11 22 / 90%) var(--level));
+  background: linear-gradient(to right, var(--color-gold) var(--level), rgb(var(--color-wine-rgb) / 90%) var(--level));
   box-shadow: 0 0 0 1px #d4ac76;
 }
 
@@ -57,13 +57,13 @@
   width: 10px;
   height: 10px;
   transform: translate(-50%, -50%) rotate(45deg);
-  background: #ffd478;
-  box-shadow: 0 0 2px #280b16;
+  background: var(--color-gold-highlight);
+  box-shadow: 0 0 2px var(--color-wine);
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .volume-slider:is(:hover, :focus-within, :active)::after {
-  background: #ffe5a6;
+  background: var(--color-gold-light);
   box-shadow: 0 0 7px #ffd478ab;
 }
 
@@ -96,7 +96,7 @@
   margin: auto;
   width: 0.44em;
   height: 0.52em;
-  background: #c49a58;
+  background: var(--color-gold);
   clip-path: polygon(0 50%, 95% 0, 66% 42%, 100% 50%, 66% 58%, 95% 100%);
   transition: background-color 0.2s ease;
 }
@@ -110,11 +110,11 @@
 }
 
 .option-selector button:is(:hover, :focus-visible)::before {
-  background: #ffd478;
+  background: var(--color-gold-highlight);
 }
 
 .option-selector button:active::before {
-  background: #c49a58;
+  background: var(--color-gold);
 }
 
 .options .restore-defaults {

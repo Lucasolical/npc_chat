@@ -1,7 +1,7 @@
 .goodbye {
   position: relative;
   min-height: max(100dvh, 18rem);
-  background: linear-gradient(to bottom, #100608 70%, #1b080c 80%, #3a0f19 92%, #581525);
+  background: linear-gradient(to bottom, var(--color-wine-darkest) 70%, var(--color-wine-dark) 80%, var(--color-wine-deep) 92%, #581525);
 }
 
 .goodbye .game-title {
@@ -23,8 +23,8 @@
   padding-inline: 5vw;
   text-align: center;
   text-wrap: balance;
-  font: 600 clamp(1.125rem, 3.2vmin, 2.25rem)/1.4 'Cormorant Garamond', serif;
-  color: #fff0de;
+  font: 600 clamp(1.125rem, 3.2vmin, 2.25rem)/1.4 var(--font-text);
+  color: var(--color-ivory);
 }
 
 @media (max-height: 32rem) {

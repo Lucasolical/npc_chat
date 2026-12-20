@@ -13,6 +13,7 @@ import Prologue from '../prologue/Prologue'
 import './Menu.css'
 
 const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
+const menuClickVolumeMultiplier = 0.65
 
 type MenuState = 'main' | 'goodbye' | 'credits' | 'options' | 'prologue'
 
@@ -27,7 +28,7 @@ function Menu() {
   const effectsVolume = (settings.master / 100) * (settings.effects / 100)
   const currentMusic = menuState === 'prologue' && prologueMusic ? prologueMusic : menuMusic
   const { stopMusic } = useMusic(currentMusic, musicVolume)
-  const playClick = useSoundEffect(menuClick, effectsVolume)
+  const playClick = useSoundEffect(menuClick, effectsVolume * menuClickVolumeMultiplier)
 
   function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
     if (!(event.target instanceof Element)) return

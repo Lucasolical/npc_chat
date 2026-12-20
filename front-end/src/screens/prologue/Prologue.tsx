@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEventHandler } from 'react'
-import type { Settings } from '../../settings'
+import type { TextSpeed } from '../../settings'
 import './Prologue.css'
 
 type Moment = {
@@ -60,10 +60,10 @@ const moments: Moment[] = [
 ]
 
 const motionQuery = '(prefers-reduced-motion: reduce)'
-const speedFactors: Record<string, number> = { Lenta: 1.25, Normal: 1, Rápida: 0.8 }
+const speedFactors: Record<TextSpeed, number> = { Lenta: 1.25, Normal: 1, Rápida: 0.8 }
 
 type PrologueProps = {
-  textSpeed: Settings['textSpeed']
+  textSpeed: TextSpeed
   onClickCapture: MouseEventHandler<HTMLDivElement>
   onContinue?: () => void
 }
