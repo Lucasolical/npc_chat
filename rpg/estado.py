@@ -41,6 +41,7 @@ class Estado:
             return "OK: visita iniciada."
 
     def encerrar_visita(self) -> str:
+        with self.trava:
             if self.local_atual is None:
                 return "RECUSADO: não há visita ativa."
             self.locais_visitados.append(self.local_atual)
