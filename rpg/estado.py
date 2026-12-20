@@ -19,19 +19,14 @@ class Estado:
 
     def registrar_conversa(self, registro: RegistroConversa) -> None:
         with self.trava:
+            if registro.horario in self.conversas:
+                raise ValueError(f"Já existe uma conversa registrada para {registro.horario}.")
+            if any(
+                conversa.npc_id == registro.npc_id
+                for conversa in self.conversas.values()
+            ):
+                raise ValueError(f"O NPC {registro.npc_id} já participou de uma conversa.")
             self.conversas[registro.horario] = registro
-
-            ajudas = [
-            registro.apoio
-            for registro in estado.conversas.values()
-            if registro.convencido and registro.apoio is not None
-        ]
-
-        resultado = cadeia_decidir_batalha(modelo).invoke({
-            "ajudas": "\n".join(f"- {ajuda}" for ajuda in ajudas) or "- Nenhuma"
-        })
-
-        print(resultado.resultado)
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:

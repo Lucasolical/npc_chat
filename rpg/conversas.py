@@ -8,10 +8,10 @@ Horario = Literal["manha", "meio_dia", "tarde"]
 
 class AvaliacaoConversa(BaseModel):
     convencido: bool = Field(
-        description = "Ture somente se o NPC aceitou explicitamente ajudar o jogador"
+        description="True somente se o NPC aceitou explicitamente ajudar o jogador"
     )
     motivo: str = Field(
-        description = "Explicação curta que justifica a avaliação"
+        description="Explicação curta que justifica a avaliação"
     )
 
 @dataclass(frozen=True)
@@ -38,19 +38,3 @@ def cadeia_avaliar_conversa(modelo):
     ),
     ])
     return prompt | modelo.with_structured_output(AvaliacaoConversa)
-
-class ResultadoBatalha(BaseModel):
-    resultado: Literal["sucesso", "fracasso"]
-
-
-def cadeia_decidir_batalha(modelo):
-    prompt = ChatPromptTemplate.from_messages([
-        (
-            "system",
-            "Avalie se o conjunto de ajudas obtidas permite derrotar o dragão. "
-            "Use somente as ajudas listadas; não invente recursos. "
-            "Responda sucesso apenas se elas forem suficientes; caso contrário, fracasso."
-        ),
-        ("human", "Ajudas obtidas:\n{ajudas}"),
-    ])
-    return prompt | modelo.with_structured_output(ResultadoBatalha)
