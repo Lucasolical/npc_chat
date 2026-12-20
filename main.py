@@ -39,12 +39,6 @@ def main():
             print("Diga algo entre 1 e 600 caracteres.")
         else:
             try:
-                periodo = estado.periodo_atual()
-                if periodo is None:
-                    #o horario de interações terminou
-                    continue
-
-                estado.avancar_tempo()
                 analise = analisar.invoke({"fala": fala})
                 estado.aviso = AVISOS.get(analise.categoria, "")
                 if analise.categoria == "jogo" and analise.atitude == "gentil":
