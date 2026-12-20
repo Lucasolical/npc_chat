@@ -17,7 +17,7 @@ def main():
     estado, memoria = Estado(), InMemorySaver()
     agentes = {i: criar_npc(n, estado, modelo, memoria) for i, n in NPCS.items()}
     analisar, atual = cadeia_analise(modelo), "bruno"
-    print("Comandos: /npc bruno|lyra|aldric, /status, /sair")
+    print("Comandos: /npc bruno|lyra|aldric|silas|lanser, /status, /sair")
 
     while True:
         try:
