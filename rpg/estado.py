@@ -9,6 +9,7 @@ class Estado:
     inventario: dict[str, int] = field(default_factory=dict)
     estoque: dict[tuple[str, str], int] = field(default_factory=dict)
     fontes: dict[str, set[str]] = field(default_factory=dict)  # origem da confiança
+    penalidades: dict[str, set[str]] = field(default_factory=dict)
     missoes: dict[str, dict] = field(default_factory=dict)
     eventos: list[str] = field(default_factory=list)           # conhecidos na vila
     aviso: str = ""
@@ -16,12 +17,16 @@ class Estado:
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
-        return len(self.fontes.get(npc_id, set()))
+        positivas = len(self.fontes.get(npc_id, set()))
+        negativas = len(self.penalidades.get(npc_id, set()))
+        return max(0, positivas - negativas)
 
     # Registra uma nova fonte de confiança para o NPC, garantindo que cada origem conte apenas uma vez.
     def ganhar_confianca(self, npc_id: str, fonte: str):
         self.fontes.setdefault(npc_id, set()).add(fonte)  # cada fonte conta 1 vez
 
+    def perder_confianca(self, npc_id: str, fonte: str):
+        self.penalidades.setdefault(npc_id, set()).add(fonte)
     # Calcula o preço de um item na loja do NPC, aplicando 10% de desconto quando a confiança é 2 ou maior.
     def preco(self, npc: NPC, item: str) -> int:
         cheio = npc.loja[item]
