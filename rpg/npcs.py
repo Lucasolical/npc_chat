@@ -12,15 +12,16 @@ class NPC:
 
 NPCS = {n.id: n for n in (
     NPC("bruno", "Bruno", "estalajadeiro", "desconfiado, resmungão, frases curtas",
-        "proteger a estalagem", "barris somem da adega à noite",
+        "proteger a estalagem", "Tem um bardo maluco na cidade",
         {"cerveja": 3, "ensopado": 5, "quarto": 12}),
     NPC("lyra", "Lyra", "mercadora", "simpática, esperta, adora pechinchar",
         "lucrar sem perder clientes", "uma caravana sumiu na estrada norte",
         {"pocao": 25, "corda": 8, "tocha": 2, "espada": 60}),
-    NPC("aldric", "Aldric", "guarda do portão", "formal, rígido, leal ao barão",
-        "manter a ordem", "lobos rondam o moinho velho"),
+    NPC("aldric", "Aldric", "guarda do portão", "formal, rígido, não conta nada a fosrasteiros que não confie",
+        "proteger a cidade", "o mago seria capaz de derrotar o dragão se tivesse ajuda",
+        {"espada da bravura": 0}),
     NPC("tinyno", "tinyno", "bardo", "simpático, esperto, gosta de falar",
-        "proteger seu violão", "criar uma musica sobre um dragão"),
+        "proteger seu violão", "criar uma musica sobre um dragão derrotado pelo poder musical"),
     NPC("grimon", "grimon", "mago", "desconfiado, sábio, fala em enigmas",
-        "eliminar o dragão", "vingar sua antiga vila"),
+        "eliminar o dragão", "vingar sua antiga vila com a magia que estudou só pra isso"),
 )}
