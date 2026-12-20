@@ -28,7 +28,10 @@ function Credits({ onBack, onClickCapture }: CreditsProps) {
 
         <section>
           <h2>TRILHA SONORA</h2>
-          <p>Winds of Valor — Alkakrab</p>
+          <ul>
+            <li>Winds of Valor — AlkaKrab</li>
+            <li>Throne of Storms — AlkaKrab</li>
+          </ul>
         </section>
 
         <section>

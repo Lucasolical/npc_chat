@@ -9,9 +9,12 @@ import { loadSettings, saveSettings, type Settings } from '../../settings'
 import Credits from '../credits/Credits'
 import Goodbye from '../goodbye/Goodbye'
 import Options from '../options/Options'
+import Prologue from '../prologue/Prologue'
 import './Menu.css'
 
-type MenuState = 'main' | 'goodbye' | 'credits' | 'options'
+const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
+
+type MenuState = 'main' | 'goodbye' | 'credits' | 'options' | 'prologue'
 
 function Menu() {
   const [menuState, setMenuState] = useState<MenuState>('main')
@@ -22,7 +25,8 @@ function Menu() {
   const [storageError, setStorageError] = useState(false)
   const musicVolume = (settings.master / 100) * (settings.music / 100)
   const effectsVolume = (settings.master / 100) * (settings.effects / 100)
-  const { stopMusic } = useMusic(menuMusic, musicVolume)
+  const currentMusic = menuState === 'prologue' && prologueMusic ? prologueMusic : menuMusic
+  const { stopMusic } = useMusic(currentMusic, musicVolume)
   const playClick = useSoundEffect(menuClick, effectsVolume)
 
   function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
@@ -43,7 +47,7 @@ function Menu() {
   }, [menuState, selectedIndex])
 
   useEffect(() => {
-    if (menuState !== 'credits' && menuState !== 'options') return
+    if (menuState !== 'credits' && menuState !== 'options' && menuState !== 'prologue') return
 
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
@@ -102,10 +106,14 @@ function Menu() {
     )
   }
 
+  if (menuState === 'prologue') {
+    return <Prologue textSpeed={settings.textSpeed} onClickCapture={handleClickCapture} />
+  }
+
   if (menuState === 'goodbye') return <Goodbye />
 
   const mainActions = [
-    { label: 'Jogar', onClick: undefined },
+    { label: 'Jogar', onClick: () => setMenuState('prologue') },
     { label: 'Opções', onClick: () => setMenuState('options') },
     { label: 'Créditos', onClick: () => setMenuState('credits') },
     { label: 'Sair do jogo', onClick: exitGame },

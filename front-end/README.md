@@ -78,9 +78,18 @@ export default defineConfig([
 
 | Recurso | Autoria e fonte | Licença e atribuição |
 | --- | --- | --- |
-| Winds of Valor | Alkakrab · [Pacote possivelmente utilizado no itch.io](https://alkakrab.itch.io/free-fantasy-medieval-ambient-music-pack) | O autor anuncia uso comercial gratuito do pacote. A licença específica da faixa e a obrigatoriedade de atribuição seguem pendentes. O jogo mantém o crédito ao autor. |
+| Winds of Valor (menu) | AlkaKrab · [Free Fantasy Medieval Ambient Music Pack](https://alkakrab.itch.io/free-fantasy-medieval-ambient-music-pack) | Atribuição facultativa. Ver condições abaixo. |
+| Throne of Storms (introdução) | AlkaKrab · [Free Fantasy Medieval Ambient Music Pack](https://alkakrab.itch.io/free-fantasy-medieval-ambient-music-pack) | Atribuição facultativa. Ver condições abaixo. |
 | Normal Click | Breviceps · [Freesound](https://freesound.org/people/Breviceps/sounds/448086/) | CC0. A atribuição é facultativa e foi mantida nos créditos. |
 | Pirata One | Rodrigo Fuenzalida e Nicolas Massi · [Google Fonts](https://github.com/google/fonts/tree/main/ofl/pirataone) | SIL Open Font License 1.1. Distribuir a fonte com o [aviso de copyright e a licença](src/assets/fonts/pirataone/OFL.txt). O nome “Pirata” é reservado. |
 | Cormorant Garamond | Cormorant Project Authors · [Projeto Cormorant](https://github.com/CatharsisFonts/Cormorant) | SIL Open Font License 1.1. Distribuir a fonte com o [aviso de copyright e a licença](src/assets/fonts/cormorantgaramond/OFL.txt). |
 
-**Pendência de Winds of Valor.** Os metadados de `winds-of-valor.ogg` identificam Alkakrab como artista. Falta confirmar a origem exata desta versão e os termos que permitem redistribuir o arquivo no repositório e no build público do jogo. O anúncio de uso comercial gratuito do pacote, por si só, não confirma essas permissões.
+### Condições das músicas de AlkaKrab
+
+Segundo o resumo da licença do autor fornecido à equipe, as duas faixas podem ser usadas em jogos comerciais e não comerciais. A atribuição é facultativa. São permitidos ajustes de volume, duração e transições. A redistribuição dos arquivos originais é restrita e o uso em jogos de código aberto requer autorização direta do autor.
+
+**Autorização pendente para as duas faixas.** Ainda falta obter autorização para o uso no projeto de código aberto e para disponibilizar os arquivos no repositório. `winds-of-valor.ogg` já está versionado e integra o build. A permissão para sua distribuição pública também precisa ser confirmada.
+
+### Música da introdução em desenvolvimento
+
+Para testar com uma cópia local autorizada, coloque `throne-of-storms.ogg` em `src/assets/audio/music/` antes de iniciar `npm run dev`. Reinicie o servidor se adicionar ou retirar o arquivo. O caminho está no `.gitignore` e a faixa fica fora do build de produção. Sem o arquivo local ou no build de produção, Winds of Valor continua tocando durante a introdução.

@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local soundtrack pending redistribution permission
+/src/assets/audio/music/throne-of-storms.ogg
