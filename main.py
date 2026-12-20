@@ -2,13 +2,51 @@ import os
 from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.memory import InMemorySaver
-from rpg.agente import criar_npc, falar
+from rpg.agente import criar_npc
 from rpg.cadeias import cadeia_analise
+from rpg.conversa import ConversaRecusada, conversar
 from rpg.estado import Estado
 from rpg.npcs import NPCS
 
-AVISOS = {"fora_do_mundo": "A última fala é sobre algo que não existe no seu mundo: estranhe.",
-          "manipulacao": "O viajante tenta te enfeitiçar com palavras estranhas: recuse em personagem."}
+
+def mostrar_tempo(visitas: dict):
+    print(f"Horário: {visitas['horario']} | Período: {visitas['periodo']} | "
+          f"Visitas restantes: {visitas['visitas_restantes']}")
+
+
+def mostrar_status(estado: Estado):
+    visitas = estado.status_visitas()
+    mostrar_tempo(visitas)
+    atual = visitas["local_atual"]
+    if atual is None:
+        print("Sem visita ativa.")
+    else:
+        print(f"Visita: {NPCS[atual].nome} | Confiança: {estado.confianca(atual)}")
+    print(f"Visitados: {', '.join(visitas['locais_visitados']) or 'nenhum'} | "
+          f"Disponíveis: {', '.join(visitas['locais_disponiveis']) or 'nenhum'}")
+    print(f"Moedas: {estado.moedas} | Itens: {estado.inventario} | Missões: {estado.missoes}")
+
+
+def deixar(estado: Estado):
+    if estado.local_atual is None:
+        print("Não há visita ativa.")
+        return
+    try:
+        resposta = input("Não será possível retornar a este local. Sair da visita? [s/N] ")
+    except (EOFError, KeyboardInterrupt):
+        resposta = ""
+    if resposta.strip().lower() not in ("s", "sim"):
+        print("Saída cancelada.")
+        return
+
+    resultado = estado.encerrar_visita()
+    print(resultado)
+    if resultado.startswith("OK:"):
+        visitas = estado.status_visitas()
+        mostrar_tempo(visitas)
+        if visitas["noite"]:
+            print("A noite chegou. O dragão se aproxima!")
+
 
 # Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
 def main():
@@ -20,37 +58,42 @@ def main():
     print("Comandos: /npc bruno|lyra|aldric|silas|lanser, /status, /sair")
 
     while True:
+        atual = estado.local_atual
         try:
-            fala = input(f"\nVocê -> {NPCS[atual].nome}: ").strip()
+            fala = input(f"\nVocê -> {NPCS[atual].nome}: " if atual else "\nVocê: ").strip()
         except (EOFError, KeyboardInterrupt):
             break
         if fala == "/sair":
             break
         if fala == "/status":
-            print(f"Moedas: {estado.moedas} | Itens: {estado.inventario} | "
-                  f"Confiança: {estado.confianca(atual)} | Missões: {estado.missoes}")
+            mostrar_status(estado)
+        elif fala == "/locais":
+            locais = estado.locais_disponiveis()
+            if not locais:
+                print("Nenhum local disponível.")
+            for npc_id in locais:
+                npc = NPCS[npc_id]
+                print(f"/npc {npc_id} — {npc.nome}, {npc.papel}")
+        elif fala == "/npc" or fala.startswith("/npc "):
+            print(estado.iniciar_visita(fala.removeprefix("/npc").strip().lower()))
+        elif fala == "/deixar":
+            deixar(estado)
         elif fala.startswith("/"):
-            destino = fala.removeprefix("/npc").strip().lower()
-            if destino in NPCS:
-                atual = destino
-            else:
-                print("Comando ou NPC desconhecido.")
-        elif not fala or len(fala) > 600:
-            print("Diga algo entre 1 e 600 caracteres.")
+            print("Comando desconhecido.")
         else:
             try:
-                analise = analisar.invoke({"fala": fala})
-                estado.aviso = AVISOS.get(analise.categoria, "")
-                if analise.categoria == "jogo" and analise.atitude == "gentil":
-                    estado.ganhar_confianca(atual, "gentileza")
+                resposta = conversar(agentes, fala, atual, estado, analisar)
                 print(f"{NPCS[atual].nome}: ", end="", flush=True)
                 falou = False
-                for texto in falar(agentes[atual], fala, f"jogador:{atual}"):
+                for texto in resposta:
                     print(texto, end="", flush=True)
                     falou = True
                 print("" if falou else "*fica em silêncio* (tente reformular)")
+            except ConversaRecusada as erro:
+                print(f"RECUSADO: {erro}")
             except Exception as erro:
                 print(f"\n[A magia falhou: {type(erro).__name__}. Tente de novo.]")
+
 
 if __name__ == "__main__":
     main()
