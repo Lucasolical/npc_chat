@@ -42,22 +42,9 @@ function Options({ settings, onSettingsChange, storageError, onBack, onClickCapt
       setFullscreenError(false)
     }
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.repeat) return
-      if (document.fullscreenElement) {
-        toggleFullscreen()
-      } else {
-        onBack()
-      }
-    }
-
     document.addEventListener('fullscreenchange', syncFullscreen)
-    window.addEventListener('keydown', handleKeyDown)
-    return () => {
-      document.removeEventListener('fullscreenchange', syncFullscreen)
-      window.removeEventListener('keydown', handleKeyDown)
-    }
-  }, [onBack])
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
+  }, [])
 
   async function toggleFullscreen() {
     try {

@@ -1,3 +1,8 @@
+/* Allow the vertical scrollbar to share the viewport on narrow screens. */
+body:has(.menu-screen) {
+  min-width: 0;
+}
+
 .menu-screen {
   position: relative;
   isolation: isolate;
@@ -53,7 +58,7 @@
   transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease, filter 0.2s ease;
 }
 
-.menu-screen .menu-button:focus-visible,
+.menu-screen .menu-button:focus-visible:not(:hover),
 .menu-screen .volume-slider:has(input:focus-visible) {
   outline: none;
   box-shadow: 0 2px #ffe5a6, 0 4px #280b16;

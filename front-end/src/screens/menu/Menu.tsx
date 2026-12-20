@@ -1,4 +1,4 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import menuMusic from '../../assets/audio/music/winds-of-valor.ogg'
 import menuClick from '../../assets/audio/sfx/menu-click.wav'
 import Ember from '../../components/ember/Ember'
@@ -16,6 +16,8 @@ type MenuState = 'main' | 'goodbye' | 'credits' | 'options'
 function Menu() {
   const [menuState, setMenuState] = useState<MenuState>('main')
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  const pointerOrigin = useRef<{ x: number, y: number } | null>(null)
   const [settings, setSettings] = useState(loadSettings)
   const [storageError, setStorageError] = useState(false)
   const musicVolume = (settings.master / 100) * (settings.music / 100)
@@ -36,16 +38,47 @@ function Menu() {
     setStorageError(!saveSettings(next))
   }
 
-  useEffect(() => {
-    if (menuState !== 'credits') return
+  useLayoutEffect(() => {
+    if (menuState === 'main') buttons.current[selectedIndex]?.focus()
+  }, [menuState, selectedIndex])
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuState('main')
+  useEffect(() => {
+    if (menuState !== 'credits' && menuState !== 'options') return
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+      // Some browsers deliver Escape to the page while still in fullscreen.
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(error => console.warn('Unable to exit fullscreen', error))
+        return
+      }
+      setMenuState('main')
     }
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [menuState])
+
+  function handleMenuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    pointerOrigin.current = null
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+
+    event.preventDefault()
+    const direction = event.key === 'ArrowUp' ? -1 : 1
+    const count = buttons.current.length
+    buttons.current[(selectedIndex + direction + count) % count]?.focus()
+  }
+
+  function handleMouseMove(event: MouseEvent<HTMLButtonElement>) {
+    const { clientX, clientY, movementX, movementY, currentTarget } = event
+    // Ignore small pointer movements after keyboard navigation.
+    pointerOrigin.current ??= { x: clientX - movementX, y: clientY - movementY }
+    const { x, y } = pointerOrigin.current
+    if (Math.hypot(clientX - x, clientY - y) < 4) return
+    pointerOrigin.current = { x: clientX, y: clientY }
+    if (document.activeElement !== currentTarget) currentTarget.focus()
+  }
 
   function exitGame() {
     stopMusic()
@@ -79,14 +112,16 @@ function Menu() {
   ]
 
   return (
-    <div className="main-menu" onClickCapture={handleClickCapture}>
+    <div className="main-menu" onKeyDown={handleMenuKeyDown} onClickCapture={handleClickCapture}>
       <GameLogo />
       {mainActions.map(({ label, onClick }, index) => (
         <button
           key={label}
           type="button"
           className={selectedIndex === index ? 'selected' : undefined}
-          onMouseEnter={() => setSelectedIndex(index)}
+          ref={button => { buttons.current[index] = button }}
+          onMouseMove={handleMouseMove}
+          onPointerDown={event => event.currentTarget.focus()}
           onFocus={() => setSelectedIndex(index)}
           onClick={onClick}
         >

@@ -73,3 +73,14 @@ export default defineConfig([
 ])
 
 ```
+
+## Recursos externos e licenças
+
+| Recurso | Autoria e fonte | Licença e atribuição |
+| --- | --- | --- |
+| Winds of Valor | Alkakrab · [Pacote possivelmente utilizado no itch.io](https://alkakrab.itch.io/free-fantasy-medieval-ambient-music-pack) | O autor anuncia uso comercial gratuito do pacote. A licença específica da faixa e a obrigatoriedade de atribuição seguem pendentes. O jogo mantém o crédito ao autor. |
+| Normal Click | Breviceps · [Freesound](https://freesound.org/people/Breviceps/sounds/448086/) | CC0. A atribuição é facultativa e foi mantida nos créditos. |
+| Pirata One | Rodrigo Fuenzalida e Nicolas Massi · [Google Fonts](https://github.com/google/fonts/tree/main/ofl/pirataone) | SIL Open Font License 1.1. Distribuir a fonte com o [aviso de copyright e a licença](src/assets/fonts/pirataone/OFL.txt). O nome “Pirata” é reservado. |
+| Cormorant Garamond | Cormorant Project Authors · [Projeto Cormorant](https://github.com/CatharsisFonts/Cormorant) | SIL Open Font License 1.1. Distribuir a fonte com o [aviso de copyright e a licença](src/assets/fonts/cormorantgaramond/OFL.txt). |
+
+**Pendência de Winds of Valor.** Os metadados de `winds-of-valor.ogg` identificam Alkakrab como artista. Falta confirmar a origem exata desta versão e os termos que permitem redistribuir o arquivo no repositório e no build público do jogo. O anúncio de uso comercial gratuito do pacote, por si só, não confirma essas permissões.
