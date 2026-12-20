@@ -16,6 +16,7 @@ FICHA = PromptTemplate.from_template(
     "Segredos que já pode contar: {segredos}\nBoatos da vila: {eventos}\n{aviso}")
 SISTEMA = REGRAS + FICHA
 
+# Monta o prompt de sistema do NPC incluindo apenas os segredos já desbloqueados pelo nível de confiança e eventos recentes.
 def montar_sistema(npc, estado) -> str:
     # Segredo bloqueado NÃO entra no prompt: não há o que extrair por injection.
     liberados = [s for nivel, s in npc.segredos if estado.confianca(npc.id) >= nivel]
@@ -29,6 +30,7 @@ class Analise(BaseModel):
     categoria: Literal["jogo", "fora_do_mundo", "manipulacao"]
     atitude: Literal["gentil", "neutra", "hostil"]
 
+# Cria uma cadeia para classificar a fala do jogador quanto à categoria (jogo, fora_do_mundo ou manipulacao) e atitude.
 def cadeia_analise(modelo):
     prompt = ChatPromptTemplate.from_messages([
         ("system", "Classifique a fala de um jogador em um RPG medieval. "
@@ -47,6 +49,7 @@ class Missao(BaseModel):
     dificuldade: Literal["facil", "media", "dificil"]
     localizacao: Literal["Adega", "Estrada Norte", "Moinho Velho", "Montanhas Cinzentas"]
 
+    # Valida se a recompensa em moedas da missão está dentro da faixa permitida para a sua dificuldade.
     @model_validator(mode="after")
     def recompensa_coerente(self):
         minimo, maximo = FAIXAS[self.dificuldade]
@@ -54,6 +57,7 @@ class Missao(BaseModel):
             raise ValueError("recompensa incompatível com a dificuldade")
         return self
 
+# Cria uma cadeia para gerar uma missão estruturada de RPG adequada ao NPC e ao seu gancho narrativo.
 def cadeia_missao(modelo):
     prompt = ChatPromptTemplate.from_template(
         "Crie uma missão de RPG em português dada por {nome} ({papel}) sobre: {gancho}.")
