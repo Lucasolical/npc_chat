@@ -35,7 +35,7 @@ def main():
     atual = escolher_npc()
     if not atual:
         return
-
+    LIMITE_TROCAS, trocas = 3, 0
     while True:
         try:
             fala = input(f"\nVocê -> {NPCS[atual].nome}: ").strip()
@@ -45,13 +45,19 @@ def main():
             break
         if fala == "/status":
             print(f"Moedas: {estado.moedas} | Itens: {estado.inventario} | "
-                  f"Confiança: {estado.confianca(atual)} | Missões: {estado.missoes}")
+                  f"Confiança: {estado.confianca(atual)} | Missões: {estado.missoes} | Trocas: {trocas}/{LIMITE_TROCAS}")
         elif fala.startswith("/"):
             destino = fala.removeprefix("/npc").strip().lower()
-            if destino in NPCS:
-                atual = destino
-            else:
+            if destino not in NPCS:
                 print("Comando ou NPC desconhecido.")
+            elif destino == atual:
+                print(f"Você já está falando com {NPCS[atual].nome}.")
+            elif trocas >= LIMITE_TROCAS:
+                print(f"Limite de {LIMITE_TROCAS} trocas de NPC atingido.")
+            else:
+                atual = destino
+                trocas += 1
+                print(f"[Trocas usadas: {trocas}/{LIMITE_TROCAS}]")
         elif not fala or len(fala) > 600:
             print("Diga algo entre 1 e 600 caracteres.")
         else:
