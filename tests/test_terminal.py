@@ -5,6 +5,7 @@ from langchain_core.messages import AIMessageChunk
 
 import main
 from rpg.cadeias import Analise
+from rpg.conversas import RegistroConversa
 from rpg.estado import Estado
 from rpg.npcs import NPCS
 
@@ -43,6 +44,49 @@ def test_deixar_sem_visita_nao_pede_confirmacao(monkeypatch):
 
     entrada.assert_not_called()
     assert e.status_visitas() == antes
+
+
+def test_avancar_registra_conversa_e_fecha_visita(monkeypatch):
+    estado = Estado()
+    estado.iniciar_visita("bruno")
+    transcript = ["Jogador: Ajude a vila.", "Bruno: Vou ajudar."]
+    historicos = {"bruno": transcript.copy()}
+    registro = RegistroConversa("manha", "bruno", True, "Escama de dragão")
+
+    def registrar_conversa(_modelo, estado, *_):
+        estado.registrar_conversa(registro)
+        return registro
+
+    avaliar = Mock(side_effect=registrar_conversa)
+    modelo = Mock()
+    monkeypatch.setattr(main, "avaliar_e_registrar_conversa", avaliar)
+
+    main.deixar(
+        estado, modelo=modelo, historicos=historicos,
+        confirmar=False, exigir_conversa=True,
+    )
+
+    avaliar.assert_called_once_with(modelo, estado, "manha", "bruno", transcript)
+    assert estado.conversas == {"manha": registro}
+    assert estado.local_atual is None
+    assert estado.locais_visitados == ["bruno"]
+    assert historicos["bruno"] == []
+
+
+def test_falha_ao_avaliar_preserva_visita_para_tentar_novamente(monkeypatch):
+    estado = Estado()
+    estado.iniciar_visita("bruno")
+    historico = ["Jogador: Ajude a vila.", "Bruno: Vou ajudar."]
+    historicos = {"bruno": historico.copy()}
+    monkeypatch.setattr(
+        main, "avaliar_e_registrar_conversa", Mock(side_effect=RuntimeError("indisponível"))
+    )
+
+    main.deixar(estado, modelo=Mock(), historicos=historicos, confirmar=False)
+
+    assert estado.local_atual == "bruno"
+    assert estado.locais_visitados == []
+    assert historicos["bruno"] == historico
 
 
 def test_partida_ate_anoitecer(monkeypatch, capsys):

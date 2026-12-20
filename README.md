@@ -17,9 +17,12 @@ O tempo só avança ao encerrar uma visita. Ao fim da terceira, anoitece, o drag
 |---|---|
 | `/locais` | Lista os estabelecimentos disponíveis |
 | `/npc bruno` | Inicia uma visita pelo identificador do NPC |
-| `/deixar` | `s` ou `sim` confirma a saída. Qualquer outra resposta cancela sem avançar o tempo |
+| `/deixar` | `s` ou `sim` confirma a saída; se houve conversa, avalia se o NPC aceitou ajudar |
+| `/avancar` | Avalia a conversa e encerra a visita sem pedir confirmação |
 | `/status` | Mostra horário, visitas, recursos, confiança do NPC atual e missões |
 | `/sair` | Encerra o programa |
+
+Ao encerrar a terceira visita, o jogo avalia as ajudas conquistadas e mostra o resultado da batalha.
 
 ## Arquitetura
     fala -> conversar (valida visita e mensagem)
@@ -28,6 +31,7 @@ O tempo só avança ao encerrar uma visita. Ao fim da terceira, anoitece, o drag
               <-> tools -> Estado (regras em Python)
                   propor_missao -> cadeia_missao -> Missao (Pydantic)
          -> streaming no terminal
+    fim da visita -> avaliar_e_registrar_conversa -> avaliar_resultado_batalha
 
 Princípio central: **o LLM narra, o código decide.**
 

@@ -1,9 +1,8 @@
 """Regras do jogo em Python puro: o LLM narra, o código decide."""
 from dataclasses import dataclass, field
 from threading import Lock
+from .conversas import Horario, RegistroConversa
 from .npcs import NPC, NPCS
-
-LIMITE_VISITAS = 3
 
 PERIODOS = (
     ("manha", "08:00"),
@@ -11,6 +10,8 @@ PERIODOS = (
     ("tarde", "16:00"),
     ("noite", "20:00"),
 )
+
+LIMITE_VISITAS = 3
 
 
 @dataclass
@@ -84,6 +85,19 @@ class Estado:
                 "visitas_restantes": self.visitas_restantes(),
                 "noite": self.anoiteceu(),
             }
+
+    conversas: dict[Horario, RegistroConversa] = field(default_factory=dict)
+
+    def registrar_conversa(self, registro: RegistroConversa) -> None:
+        with self.trava:
+            if registro.horario in self.conversas:
+                raise ValueError(f"Já existe uma conversa registrada para {registro.horario}.")
+            if any(
+                conversa.npc_id == registro.npc_id
+                for conversa in self.conversas.values()
+            ):
+                raise ValueError(f"O NPC {registro.npc_id} já participou de uma conversa.")
+            self.conversas[registro.horario] = registro
 
     # Calcula o nível de confiança atual do NPC contando quantas fontes distintas foram registradas.
     def confianca(self, npc_id: str) -> int:
