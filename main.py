@@ -43,6 +43,9 @@ def main():
                 estado.aviso = AVISOS.get(analise.categoria, "")
                 if analise.categoria == "jogo" and analise.atitude == "gentil":
                     estado.ganhar_confianca(atual, "gentileza")
+                elif analise.categoria == "jogo" and analise.atitude == "hostil":
+                    estado.perder_confianca(atual, "hostilidade")
+                    estado.aviso = "O jogador foi hostil com você: reaja de acordo em personagem."
                 print(f"{NPCS[atual].nome}: ", end="", flush=True)
                 falou = False
                 for texto in falar(agentes[atual], fala, f"jogador:{atual}"):
