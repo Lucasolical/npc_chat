@@ -33,21 +33,6 @@ Princípio central: **o LLM narra, o código decide.**
 
 `rpg/estado.py` controla as visitas e o horário. Em `rpg/conversa.py`, `conversar()` é o ponto de entrada das conversas e coordena a análise, os avisos e a confiança. `falar()`, em `rpg/agente.py`, cuida do streaming de baixo nível.
 
-## Integração futura com o front-end
-- Consulte `estado.status_visitas()` para listar `locais_disponiveis`, escurecer o mapa conforme `periodo` e detectar quando `noite` passar de `false` para `true`.
-- Use `estado.iniciar_visita(npc_id)` para entrar e peça confirmação antes de chamar `estado.encerrar_visita()` na saída voluntária. Uma futura expulsão poderá usar o mesmo método sem confirmação.
-- Use `conversar()` em vez de chamar `falar()` diretamente. Impeça conversas e encerramentos simultâneos na mesma partida, inclusive durante o streaming.
-
-Exemplo de `status_visitas()` após sair da estalagem de Bruno
-
-```json
-{
-  "periodo": "meio_dia", "horario": "12:00", "local_atual": null,
-  "locais_visitados": ["bruno"], "locais_disponiveis": ["lyra", "aldric"],
-  "visitas_encerradas": 1, "visitas_restantes": 2, "noite": false
-}
-```
-
 ## As 5 funcionalidades
 | Funcionalidade | Onde | Como demonstrar |
 |---|---|---|
