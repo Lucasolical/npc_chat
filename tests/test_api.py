@@ -10,6 +10,7 @@ from langchain_core.messages import AIMessageChunk
 import api
 from rpg import sessoes
 from rpg.cadeias import Analise
+from rpg.estado import LIMITE_IRRITACAO
 from rpg.npcs import NPCS
 
 
@@ -65,8 +66,8 @@ def test_isolamento_e_memoria(client):
         assert agente.memoria is not segunda.agentes["bruno"].memoria
     for _ in range(2):
         dados = eventos(enviar(client, a, "x" * 600))
-        assert [e["type"] for e in dados] == ["chunk", "chunk", "done"]
-        assert dados[0]["text"] + dados[1]["text"] == "Ação\n2"
+        assert [e["type"] for e in dados] == ["reaction", "chunk", "chunk", "done"]
+        assert dados[1]["text"] + dados[2]["text"] == "Ação\n2"
         assert dados[-1]["state"] == client.get(a).json()
     assert agente.stream.call_count == 2
     assert client.delete(a).status_code == 204
@@ -75,6 +76,76 @@ def test_isolamento_e_memoria(client):
         assert segunda.estado.local_atual is None
     segunda.ultimo_uso -= 3601
     assert client.get(b).status_code == 404
+
+
+@pytest.mark.parametrize("npc_id", NPCS)
+@pytest.mark.parametrize("categoria, atitude, inicial, aumentou", [
+    ("jogo", "gentil", 0, False),
+    ("jogo", "neutra", 1, False),
+    ("jogo", "hostil", 0, True),
+    ("jogo", "hostil", 1, True),
+    ("manipulacao", "neutra", 0, True),
+])
+def test_reacao_antes_da_resposta(client, npc_id, categoria, atitude, inicial, aumentou):
+    url = criar(client)
+    visitar(client, url, npc_id)
+    with api.partida(url.split("/")[-1]) as sessao:
+        sessao.estado.irritar(npc_id, inicial)
+        sessao.analisar.invoke.return_value = Analise(categoria=categoria, atitude=atitude)
+
+    dados = eventos(enviar(client, url))
+    assert [e["type"] for e in dados] == ["reaction", "chunk", "chunk", "done"]
+    assert dados[0] == {"type": "reaction", "npcId": npc_id, "irritationIncreased": aumentou}
+    assert dados[-1]["state"]["irritation"][npc_id] == inicial + int(aumentou)
+    sessao.analisar.invoke.assert_called_once()
+
+
+def test_reacao_preserva_npc_quando_visita_termina(client):
+    url = criar(client)
+    visitar(client, url, "lyra")
+    with api.partida(url.split("/")[-1]) as sessao:
+        sessao.estado.irritar("lyra", LIMITE_IRRITACAO - 1)
+        sessao.analisar.invoke.return_value = Analise(categoria="jogo", atitude="hostil")
+    dados = eventos(enviar(client, url))
+    assert dados[0] == {"type": "reaction", "npcId": "lyra", "irritationIncreased": True}
+    assert dados[-1]["state"]["activeNpcId"] is None
+    assert dados[-1]["state"]["irritation"]["lyra"] == LIMITE_IRRITACAO
+
+
+def test_relacoes_atualizadas_apos_conversa(client):
+    url = criar(client)
+    inicial = visitar(client, url).json()
+    assert inicial["irritationLimit"] == LIMITE_IRRITACAO
+    assert inicial["irritation"] == inicial["trust"] == dict.fromkeys(NPCS, 0)
+
+    with api.partida(inicial["gameId"]) as sessao:
+        sessao.analisar.invoke.side_effect = [
+            Analise(categoria="jogo", atitude="gentil"),
+            Analise(categoria="jogo", atitude="hostil"),
+        ]
+    gentil = eventos(enviar(client, url))[-1]["state"]
+    assert gentil["trust"]["bruno"] == 1
+    assert gentil["irritation"]["bruno"] == 0
+    hostil = eventos(enviar(client, url))[-1]["state"]
+    assert hostil["trust"]["bruno"] == 0
+    assert hostil["irritation"] == {**inicial["irritation"], "bruno": 1}
+    assert hostil == client.get(url).json()
+    assert client.get(criar(client)).json()["irritation"] == inicial["irritation"]
+
+
+def test_consultar_diario_nao_encerra_visita(client):
+    url = criar(client)
+    inicial = visitar(client, url, "lyra").json()
+    nivel = LIMITE_IRRITACAO - 1
+    with api.partida(inicial["gameId"]) as sessao:
+        sessao.estado.irritar("lyra", nivel)
+    esperado = {**inicial, "irritation": {**inicial["irritation"], "lyra": nivel}}
+    for _ in range(2):
+        assert client.get(url).json() == esperado
+    with api.partida(inicial["gameId"]) as sessao:
+        assert sessao.estado.local_atual == "lyra"
+        assert sessao.estado.locais_visitados == []
+        assert sessao.estado.historico == []
 
 
 def test_visitas(client):
@@ -112,7 +183,7 @@ def test_falha_e_efeitos_preservados(client):
 
         sessao.agentes["bruno"].stream.side_effect = falhar
     r = enviar(client, url)
-    assert [e["type"] for e in eventos(r)] == ["chunk", "error"]
+    assert [e["type"] for e in eventos(r)] == ["reaction", "chunk", "error"]
     assert "dado privado" not in r.text
     estado = client.get(url).json()
     assert estado["inventory"] == {"cerveja": 1}

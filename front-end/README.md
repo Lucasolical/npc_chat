@@ -42,7 +42,7 @@ O proxy do Vite encaminha `/api` para `http://127.0.0.1:8000`. Nunca coloque a c
 | `src/hooks/` | Controlar o áudio e coordenar a sessão do jogo em `useGame.ts`. |
 | `src/services/gameApi.ts` | Tipar o estado, fazer requisições e ler os eventos NDJSON do diálogo. |
 | `src/settings.ts` | Definir, validar, carregar e salvar as configurações. |
-| `src/npcs.ts` | Centralizar os nomes e papéis dos personagens e definir o tipo `NpcId`. |
+| `src/npcs.ts` | Centralizar os nomes, papéis e cenários dos personagens e definir o tipo `NpcId`. |
 | `src/index.css` | Registrar as fontes e definir as cores, famílias tipográficas e regras globais. |
 | `vite.config.ts` | Configurar o React no Vite e detectar a música opcional da introdução. |
 
@@ -52,8 +52,8 @@ O proxy do Vite encaminha `/api` para `http://127.0.0.1:8000`. Nunca coloque a c
 - **Opções** — controle dos volumes, tela cheia, velocidade do texto e restauração dos valores padrão.
 - **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. Ao final, Começar abre o mapa de Grimália.
 - **Grimália** — selecione um local com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. A API autoriza a entrada. As brasas indicam as visitas restantes e os locais já visitados ficam bloqueados.
-- **Encontros** — envie de 1 a 600 caracteres por Enter ou Enviar. A resposta aparece em trechos. Aguarde a conclusão para enviar outra mensagem ou sair. Voltar à vila e Esc pedem confirmação. Encerrar a visita avança o tempo e impede o retorno ao local.
-- **Estado da partida** — consulte horário, período, visitas, moedas, inventário, missões e confiança no mapa e nos encontros. Se a sincronização falhar, use Sincronizar antes de continuar. Nenhuma mensagem é reenviada automaticamente.
+- **Encontros** — envie de 1 a 600 caracteres por Enter ou Enviar. A fala mais recente aparece em trechos na parte inferior da cena. Histórico exibe a conversa completa da visita, inclusive durante a resposta. Esc fecha o histórico. Aguarde a conclusão para enviar outra mensagem ou sair. Voltar à vila e Esc pedem confirmação. Encerrar a visita avança o tempo e impede o retorno ao local.
+- **Diário de viagem** — consulte período e horário, brasas de visitas restantes, moedas, inventário e relações no mapa e nos encontros. O diário destaca o personagem da visita e mostra a confiança sem escala fixa. Os losangos e a fração de irritação usam os valores e o limite enviados pela API. Abrir o diário apenas exibe o estado recebido, inclusive após cada conversa. Feche com Esc ou Fechar. Se a sincronização falhar, use Sincronizar antes de continuar. Nenhuma mensagem é reenviada automaticamente.
 - **Desfecho** — ao encerrar a terceira visita, a tela apresenta “A noite chegou.”, a narrativa da partida, o título oficial e o resultado. Use Voltar ao menu ou Esc após a conclusão.
 - **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
 
@@ -101,6 +101,8 @@ Em `src/screens/village/locations.ts`, cada local mantém seu próprio `id` e re
 | `barracks` | Quartel | `aldric` | Aldric | Guarda do portão |
 | `market` | Mercado | `lyra` | Lyra | Mercadora |
 | `potionShop` | Loja de poções | `lanser` | Lanser | Mago |
+
+Os cinco encontros usam a mesma apresentação em `src/screens/encounter/EncounterScene.tsx`. A propriedade obrigatória `scene` em `src/npcs.ts` aponta para a ilustração de cada personagem em `src/assets/npcs/<npcId>.jpg` (1344 × 756, 16:9). O CSS preserva a proporção da arte e concentra o gradiente escuro junto ao diálogo. O histórico e a fala atual usam as mesmas mensagens mantidas por `Encounter.tsx`.
 
 ## Áudio e preferências
 

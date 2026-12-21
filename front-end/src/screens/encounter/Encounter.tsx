@@ -1,18 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
 import type { Game } from '../../hooks/useGame'
 import { npcs } from '../../npcs'
 import type { VillageLocation } from '../village/locations'
 import './Encounter.css'
+import EncounterScene from './EncounterScene'
 
 type EncounterProps = {
   location: VillageLocation
   game: Game
 }
 
-type Turn = { text: string; reply: string; failed: boolean }
+export type Turn = { text: string; reply: string; failed: boolean }
 
 function Encounter({ location, game }: EncounterProps) {
-  const heading = useRef<HTMLHeadingElement>(null)
   const confirmation = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const log = useRef<HTMLDivElement>(null)
@@ -20,15 +21,18 @@ function Encounter({ location, game }: EncounterProps) {
   const [draft, setDraft] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
   const [sending, setSending] = useState(false)
+  const [angry, setAngry] = useState(false)
   const blocked = game.busy || game.needsSync
   const npc = npcs[location.npcId]
   const titleId = `encounter-${location.npcId}`
   const text = draft.trim()
   const tooLong = Array.from(text).length > 600
 
-  useLayoutEffect(() => {
-    heading.current?.focus()
-  }, [])
+  useEffect(() => {
+    if (!angry || sending) return
+    const timer = window.setTimeout(() => setAngry(false), 1000)
+    return () => window.clearTimeout(timer)
+  }, [angry, sending])
 
   useLayoutEffect(() => {
     if (log.current && follow.current) log.current.scrollTop = log.current.scrollHeight
@@ -50,6 +54,7 @@ function Encounter({ location, game }: EncounterProps) {
     if (!text || tooLong || blocked || sending) return
 
     follow.current = true
+    setAngry(false)
     setSending(true)
     setDraft('')
     setTurns(previous => [...previous, { text, reply: '', failed: false }])
@@ -57,23 +62,32 @@ function Encounter({ location, game }: EncounterProps) {
     const ok = await game.send(text, chunk => {
       setTurns(previous => previous.map((turn, i) =>
         i === index ? { ...turn, reply: turn.reply + chunk } : turn))
+    }, reaction => {
+      if (reaction.npcId !== location.npcId) return
+      // A reação e o primeiro trecho podem chegar no mesmo pacote HTTP.
+      flushSync(() => setAngry(reaction.irritationIncreased))
     })
     if (!ok) {
+      setAngry(false)
       setTurns(previous => previous.map((turn, i) => i === index ? { ...turn, failed: true } : turn))
     }
     setSending(false)
     input.current?.focus()
   }
 
+  const turn = turns.at(-1)
+
   return (
-    <div className="encounter">
+    <div className="encounter" data-npc={location.npcId}>
       <section className="encounter-content" aria-labelledby={titleId}>
-        <header>
-          <p id="encounter-place">{location.name}</p>
-          <h1 id={titleId} ref={heading} tabIndex={-1} aria-describedby="encounter-place">
-            {npc.name} <span>{npc.role}</span>
-          </h1>
-        </header>
+        <EncounterScene
+          npc={npc}
+          place={location.name}
+          titleId={titleId}
+          turns={turns}
+          sending={sending}
+          angry={angry}
+        />
 
         <div
           className="encounter-dialogue"
@@ -81,21 +95,20 @@ function Encounter({ location, game }: EncounterProps) {
           role="log"
           aria-label="Diálogo"
           aria-busy={sending}
-          tabIndex={0}
+          tabIndex={turn ? 0 : -1}
           onScroll={event => {
             const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
             follow.current = scrollHeight - scrollTop - clientHeight < 40
           }}
         >
-          {turns.map((turn, index) => (
-            <div className="encounter-turn" key={index}>
-              <p><span className="speaker">Você: </span>{turn.text}</p>
+          {turn && (
+            <div className="encounter-turn">
               {turn.reply && <blockquote><span className="speaker">{npc.name}: </span>{turn.reply}</blockquote>}
               {turn.failed && <small>Resposta não concluída.</small>}
               {!turn.failed && !turn.reply && !sending && <small>Sem resposta.</small>}
             </div>
-          ))}
-          {sending && !turns.at(-1)?.reply && <small role="status">Aguardando resposta…</small>}
+          )}
+          {sending && !turn?.reply && <small role="status">Aguardando resposta…</small>}
         </div>
 
         <form className="encounter-reply" onSubmit={submit}>
@@ -104,7 +117,7 @@ function Encounter({ location, game }: EncounterProps) {
             type="text"
             aria-label="Sua resposta"
             aria-invalid={tooLong}
-            placeholder="Escreva sua resposta…"
+            placeholder="O que você diz?"
             value={draft}
             onChange={event => setDraft(event.target.value)}
             readOnly={blocked}

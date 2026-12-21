@@ -66,6 +66,12 @@ mantém a partida ocupada durante o turno, inclusive se o navegador desconectar.
 Uma ação pode já ter alterado o estado quando a comunicação falha. Consulte o
 estado novamente antes de decidir se deve repetir o pedido.
 
+O Diário de viagem usa o estado já recebido pela interface. Os campos
+`trust` e `irritation` associam cada `npcId` ao respectivo valor numérico.
+`irritationLimit` informa o limite oficial de `rpg/estado.py`. A API lê a
+irritação com `irritacao_de()`, sem executar a verificação de expulsão.
+Esses campos também chegam no evento `done` da conversa.
+
 ### Desfechos
 
 Ao confirmar a terceira saída, a API chama `Estado.resolver_final()` e guarda

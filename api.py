@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from rpg.cadeias import cadeia_final
 from rpg.conversa import ConversaRecusada, conversar
+from rpg.estado import LIMITE_IRRITACAO
 from rpg.npcs import NPCS
 from rpg.sessoes import Sessao, Sessoes
 
@@ -52,6 +53,8 @@ def status(sessao: Sessao):
         "inventory": estado.inventario.copy(),
         "quests": {i: m.copy() for i, m in estado.missoes.items()},
         "trust": {i: estado.confianca(i) for i in NPCS},
+        "irritation": {i: estado.irritacao_de(i) for i in NPCS},
+        "irritationLimit": LIMITE_IRRITACAO,
     }
 
 
@@ -188,8 +191,10 @@ def transmitir(sessao, resposta, fila):
     fila.put(None)
 
 
-def fluxo(sessao: Sessao, resposta=None):
+def fluxo(sessao: Sessao, resposta=None, reacao: str | None = None):
     fila = SimpleQueue()
+    if reacao is not None:
+        fila.put(reacao)
     try:
         Thread(target=transmitir, args=(sessao, resposta, fila), daemon=True).start()
     except RuntimeError:
@@ -212,12 +217,17 @@ def desfecho(game_id: str):
 def enviar(game_id: str, mensagem: Mensagem):
     sessao = reservar(game_id)
     try:
-        resposta = conversar(sessao.agentes, mensagem.text, sessao.estado.local_atual,
-                             sessao.estado, sessao.analisar)
+        estado = sessao.estado
+        npc_id = estado.local_atual
+        anterior = estado.irritacao_de(npc_id) if npc_id else 0
+        resposta = conversar(sessao.agentes, mensagem.text, npc_id, estado, sessao.analisar)
+        # A análise ocorre antes da iteração e pode encerrar a visita.
+        reacao = evento("reaction", npcId=npc_id,
+                        irritationIncreased=estado.irritacao_de(npc_id) > anterior)
     except ConversaRecusada as erro:
         sessoes.liberar(sessao)
         raise HTTPException(422, str(erro)) from None
     except Exception:
         sessoes.liberar(sessao)
         raise HTTPException(503, "Não foi possível iniciar a resposta.") from None
-    return fluxo(sessao, resposta)
+    return fluxo(sessao, resposta, reacao)
