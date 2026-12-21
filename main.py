@@ -51,12 +51,11 @@ def deixar(estado: Estado):
 # Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
 def main():
     load_dotenv()
-    modelo = init_chat_model(os.environ["MODELO"])
+    modelo = init_chat_model(os.environ["MODELO"], temperature=0.3)
     estado, memoria = Estado(), InMemorySaver()
     agentes = {i: criar_npc(n, estado, modelo, memoria) for i, n in NPCS.items()}
-    analisar = cadeia_analise(modelo)
-    print(f"Comandos: /locais, /npc {'|'.join(NPCS)}, /deixar, /status, /sair")
-    mostrar_tempo(estado.status_visitas())
+    analisar, atual = cadeia_analise(modelo), "bruno"
+    print("Comandos: /npc bruno|lyra|aldric|silas|lanser, /status, /sair")
 
     while True:
         atual = estado.local_atual
