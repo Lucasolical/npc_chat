@@ -7,7 +7,7 @@ function describe(error: unknown) {
   return error instanceof api.GameError ? error.message : 'Falha de comunicação. Verifique o servidor.'
 }
 
-export function useGame() {
+export function useGame(onVisitExit: () => Promise<void>) {
   const [state, setState] = useState<GameState | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -65,6 +65,11 @@ export function useGame() {
     setNeedsSync(false)
   }
 
+  async function applyState(next: GameState, current: number) {
+    if (state?.activeNpcId && !next.activeNpcId) await onVisitExit()
+    if (current === generation.current) setState(next)
+  }
+
   async function run(operation: () => Promise<GameState>, syncing = false) {
     if (running.current) return false
     const current = generation.current
@@ -77,7 +82,7 @@ export function useGame() {
         void api.deleteGame(next.gameId).catch(() => {})
         return false
       }
-      setState(next)
+      await applyState(next, current)
       setNeedsSync(false)
       return true
     } catch (error) {
@@ -89,7 +94,7 @@ export function useGame() {
       if (state && !syncing) {
         try {
           const latest = await api.getGame(state.gameId)
-          if (current === generation.current) setState(latest)
+          if (current === generation.current) await applyState(latest, current)
           return false
         } catch (syncError) {
           failure = syncError
@@ -116,8 +121,8 @@ export function useGame() {
     refresh: () => state && run(() => api.getGame(state.gameId), true),
     visit: (npcId: NpcId) => state && run(() => api.startVisit(state.gameId, npcId)),
     endVisit: () => state && run(() => api.endVisit(state.gameId)),
-    send: (text: string, onChunk: (chunk: string) => void) =>
-      state && run(() => api.sendMessage(state.gameId, text, onChunk)),
+    send: (text: string, onChunk: (chunk: string) => void, onReaction: (reaction: api.Reaction) => void) =>
+      state && run(() => api.sendMessage(state.gameId, text, onChunk, onReaction)),
   }
 }
 

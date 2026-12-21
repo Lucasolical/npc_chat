@@ -28,10 +28,15 @@ export type GameState = {
   coins: number
   inventory: Record<string, number>
   quests: Record<string, Quest>
-  trust: Partial<Record<NpcId, number>>
+  trust: Record<NpcId, number>
+  irritation: Record<NpcId, number>
+  irritationLimit: number
 }
 
+export type Reaction = { type: 'reaction'; npcId: NpcId; irritationIncreased: boolean }
+
 type StreamEvent =
+  | Reaction
   | { type: 'chunk'; text: string }
   | { type: 'fallback'; text: string }
   | { type: 'done'; state: GameState }
@@ -76,9 +81,14 @@ export const startVisit = (id: string, npcId: NpcId) => state(`/${id}/visits`, '
 export const endVisit = (id: string) => state(`/${id}/visits/end`, 'POST')
 export const deleteGame = (id: string) => request('/' + id, 'DELETE')
 
-export async function sendMessage(id: string, text: string, onChunk: (text: string) => void) {
+export async function sendMessage(
+  id: string,
+  text: string,
+  onChunk: (text: string) => void,
+  onReaction: (reaction: Reaction) => void,
+) {
   const response = await request(`/${id}/messages`, 'POST', { text })
-  return readStream(response, onChunk)
+  return readStream(response, onChunk, onReaction)
 }
 
 export async function streamEnding(id: string, signal: AbortSignal, onChunk: (text: string) => void) {
@@ -86,7 +96,11 @@ export async function streamEnding(id: string, signal: AbortSignal, onChunk: (te
   return readStream(response, onChunk)
 }
 
-async function readStream(response: Response, onChunk: (text: string) => void) {
+async function readStream(
+  response: Response,
+  onChunk: (text: string) => void,
+  onReaction?: (reaction: Reaction) => void,
+) {
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
   if (!reader) throw new GameError('Não foi possível abrir a resposta.')
 
@@ -105,6 +119,7 @@ async function readStream(response: Response, onChunk: (text: string) => void) {
         // O evento done traz a narrativa definitiva, inclusive em caso de fallback.
         if (event.type === 'fallback') continue
         if (event.type === 'done') return event.state
+        if (event.type === 'reaction') onReaction?.(event)
         if (event.type === 'chunk') onChunk(event.text)
       }
     }

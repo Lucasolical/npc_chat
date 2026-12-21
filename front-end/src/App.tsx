@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react'
 import { preload } from 'react-dom'
 import menuMusic from './assets/audio/music/winds-of-valor.ogg'
 import menuClick from './assets/audio/sfx/menu-click.wav'
@@ -25,7 +25,8 @@ type Screen = 'main' | MenuAction | 'game'
 
 function App() {
   const [screen, setScreen] = useState<Screen>('main')
-  const game = useGame()
+  const encounter = useRef<HTMLDivElement>(null)
+  const game = useGame(fadeOutEncounter)
   const [previousImage, setPreviousImage] = useState<string | null>(null)
   const [lastAction, setLastAction] = useState<MenuAction>('prologue')
   const [settings, setSettings] = useState(loadSettings)
@@ -36,6 +37,25 @@ function App() {
   const currentMusic = storyScreen && prologueMusic ? prologueMusic : menuMusic
   const { stopMusic } = useMusic(currentMusic, musicVolume)
   const playClick = useSoundEffect(menuClick, effectsVolume * menuClickVolumeMultiplier)
+
+  async function fadeOutEncounter() {
+    const scene = encounter.current
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
+    if (!scene || reduced.matches) return
+
+    scene.querySelector<HTMLDialogElement>('dialog[open]')?.close()
+    scene.inert = true
+    const fade = scene.animate({ opacity: [1, 0] }, { duration: 500, easing: 'ease-in', fill: 'forwards' })
+    const finish = () => fade.finish()
+    reduced.addEventListener('change', finish)
+    try {
+      await fade.finished
+    } catch {
+      // Cancelar a animação não deve impedir uma saída já confirmada.
+    } finally {
+      reduced.removeEventListener('change', finish)
+    }
+  }
 
   function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
     if (!(event.target instanceof Element)) return
@@ -134,7 +154,12 @@ function App() {
         const image = villageImages[state.period]
         const location = locations.find(place => place.npcId === state.activeNpcId)
         return (
-          <div onClickCapture={handleClickCapture}>
+          <div
+            key={location?.id ?? 'village'}
+            ref={location ? encounter : null}
+            className={!location && previousImage ? 'village-entry' : undefined}
+            onClickCapture={handleClickCapture}
+          >
             {location ? (
               <Encounter location={location} game={game} />
             ) : (
