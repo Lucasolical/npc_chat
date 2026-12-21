@@ -4,6 +4,7 @@ from threading import Lock
 from .npcs import NPC, NPCS
 
 LIMITE_VISITAS = 3
+LIMITE_IRRITACAO = 3
 
 PERIODOS = (
     ("manha", "08:00"),
@@ -26,6 +27,28 @@ class Estado:
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
     local_atual: str | None = None
     locais_visitados: list[str] = field(default_factory=list)
+    irritacao: dict[str, int] = field(default_factory=dict)
+
+    def irritacao_de(self, npc_id: str) -> int:
+        return self.irritacao.get(npc_id, 0)
+
+    def npc_irritado(self, npc_id: str) -> bool:
+        return self.irritacao_de(npc_id) >= LIMITE_IRRITACAO
+
+    def irritar(self, npc_id: str, pontos: int = 1) -> int:
+        with self.trava:
+            total = self.irritacao.get(npc_id, 0) + pontos
+            self.irritacao[npc_id] = total
+            return total
+
+    def acalmar(self, npc_id: str, pontos: int = 1) -> int:
+        with self.trava:
+            atual = self.irritacao.get(npc_id, 0)
+            if atual >= LIMITE_IRRITACAO:
+                return atual
+            total = max(0, atual - pontos)
+            self.irritacao[npc_id] = total
+            return total
 
     def iniciar_visita(self, npc_id: str) -> str:
         with self.trava:

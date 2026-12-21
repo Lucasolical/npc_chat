@@ -6,7 +6,7 @@ from langchain_core.messages import AIMessageChunk
 
 from rpg.cadeias import Analise
 from rpg.conversa import AVISOS, ConversaRecusada, conversar
-from rpg.estado import Estado
+from rpg.estado import LIMITE_IRRITACAO, Estado
 from rpg.npcs import NPCS
 
 
@@ -102,3 +102,33 @@ def test_fala_neutra_limpa_aviso_anterior(categoria):
     assert e.aviso == AVISOS[categoria]
     list(conversar({"bruno": agente}, "Bom dia", "bruno", e, analisar))
     assert e.aviso == ""
+
+
+def test_irritacao_extrema_expulsa_jogador_sem_voltar_a_conversar():
+    e = Estado()
+    e.iniciar_visita("bruno")
+    agente = Mock()
+    agente.stream.return_value = [
+        (AIMessageChunk(content="Cuidado com o que diz."), {"langgraph_node": "model"}),
+    ]
+    analisar = Mock()
+    analisar.invoke.return_value = Analise(categoria="jogo", atitude="hostil")
+
+    for _ in range(LIMITE_IRRITACAO - 1):
+        assert list(conversar({"bruno": agente}, "Seu inútil", "bruno", e, analisar)) == [
+            "Cuidado com o que diz."
+        ]
+
+    # na última fala hostil, o NPC expulsa imediatamente sem acionar o agente
+    assert list(conversar({"bruno": agente}, "Chega!", "bruno", e, analisar)) == [
+        NPCS["bruno"].expulsao
+    ]
+    assert e.npc_irritado("bruno")
+
+    # nas tentativas seguintes, nem analisa mais nem chama o agente
+    analisar.invoke.return_value = Analise(categoria="jogo", atitude="gentil")
+    assert list(conversar({"bruno": agente}, "Desculpa, amigo", "bruno", e, analisar)) == [
+        NPCS["bruno"].expulsao
+    ]
+    assert analisar.invoke.call_count == LIMITE_IRRITACAO
+    assert agente.stream.call_count == LIMITE_IRRITACAO - 1

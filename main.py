@@ -5,7 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from rpg.agente import criar_npc
 from rpg.cadeias import cadeia_analise
 from rpg.conversa import ConversaRecusada, conversar
-from rpg.estado import Estado
+from rpg.estado import LIMITE_IRRITACAO, Estado
 from rpg.npcs import NPCS
 
 
@@ -21,7 +21,10 @@ def mostrar_status(estado: Estado):
     if atual is None:
         print("Sem visita ativa.")
     else:
-        print(f"Visita: {NPCS[atual].nome} | Confiança: {estado.confianca(atual)}")
+        print(
+            f"Visita: {NPCS[atual].nome} | Confiança: {estado.confianca(atual)} | "
+            f"Irritação: {estado.irritacao_de(atual)}/{LIMITE_IRRITACAO}"
+        )
     print(f"Visitados: {', '.join(visitas['locais_visitados']) or 'nenhum'} | "
           f"Disponíveis: {', '.join(visitas['locais_disponiveis']) or 'nenhum'}")
     print(f"Moedas: {estado.moedas} | Itens: {estado.inventario} | Missões: {estado.missoes}")
