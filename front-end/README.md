@@ -54,7 +54,7 @@ O proxy do Vite encaminha `/api` para `http://127.0.0.1:8000`. Nunca coloque a c
 - **Grimália** — selecione um local com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. A API autoriza a entrada. As brasas indicam as visitas restantes e os locais já visitados ficam bloqueados.
 - **Encontros** — envie de 1 a 600 caracteres por Enter ou Enviar. A resposta aparece em trechos. Aguarde a conclusão para enviar outra mensagem ou sair. Voltar à vila e Esc pedem confirmação. Encerrar a visita avança o tempo e impede o retorno ao local.
 - **Estado da partida** — consulte horário, período, visitas, moedas, inventário, missões e confiança no mapa e nos encontros. Se a sincronização falhar, use Sincronizar antes de continuar. Nenhuma mensagem é reenviada automaticamente.
-- **Anoitecimento** — depois da terceira visita encerrada, a tela provisória anuncia a aproximação do dragão e permite voltar ao menu.
+- **Desfecho** — ao encerrar a terceira visita, a tela apresenta “A noite chegou.”, a narrativa da partida, o título oficial e o resultado. Use Voltar ao menu ou Esc após a conclusão.
 - **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
 
 Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo. Voltar ao menu descarta a partida. Recarregar a página perde o progresso. As preferências locais são preservadas.
@@ -69,9 +69,26 @@ O mapa usa o campo `period` recebido da API, conforme `src/screens/village/villa
 | `manha` | `village_morning.jpg` |
 | `meio_dia` | `village_midday.jpg` |
 | `tarde` | `village_afternoon.jpg` |
-| `noite` | Tela de anoitecimento |
+| `noite` | Tela de desfecho |
 
 Quando o servidor confirma o encerramento da visita e retorna um novo período diurno, a arte anterior permanece visível até a próxima carregar. A nova imagem aparece gradualmente em 1,5 segundo com `ease-in-out`. Com movimento reduzido, a troca é imediata. Cancelar a saída mantém a visita e o período atuais.
+
+## Apresentação dos finais
+
+A tela `screens/nightfall/Nightfall.tsx` atende aos cinco finais. O título e
+a indicação de Vitória ou Derrota vêm diretamente de `ending` na resposta do
+servidor. O React não interpreta o texto da IA nem calcula o resultado pelo inventário.
+
+O hook `useGame` solicita a narrativa em `POST /api/games/{gameId}/ending`.
+O leitor NDJSON em `services/gameApi.ts` atualiza os parágrafos conforme chegam.
+A velocidade de texto ajusta a abertura e as revelações visuais sem retardar a
+transmissão. Com movimento reduzido, as pausas e animações são dispensadas.
+A região de leitura tem rolagem para textos extensos e a música da vila continua.
+
+O servidor guarda a narrativa final, inclusive quando substitui uma resposta
+incompleta pela descrição oficial. Se a transmissão falhar, o navegador consulta
+a sessão sem pedir outra geração. Se a recuperação falhar ou o limite de 35 segundos
+for atingido, exibe a descrição oficial recebida no encerramento da visita.
 
 ## Personagens de Grimália
 

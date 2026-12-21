@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as api from '../services/gameApi'
 import type { GameState } from '../services/gameApi'
 import type { NpcId } from '../npcs'
@@ -16,11 +16,49 @@ export function useGame() {
   const running = useRef(false)
   const generation = useRef(0)
 
+  const [partialNarrative, setPartialNarrative] = useState('')
+  const gameId = state?.gameId
+  const ending = state?.ending
+
+  useEffect(() => {
+    if (!gameId || !ending || ending.narrative) return
+    const controller = new AbortController()
+    const { signal } = controller
+    const current = generation.current
+
+    function finish(narrative: string) {
+      if (current !== generation.current || signal.aborted) return
+      setState(previous => previous?.ending
+        ? { ...previous, ending: { ...previous.ending, narrative } }
+        : previous)
+    }
+
+    // O servidor tem 30 s para narrar. Mesmo sem conexão já temos o motivo oficial.
+    const timeout = window.setTimeout(() => {
+      finish(ending.description)
+      controller.abort()
+    }, 35000)
+
+    api.streamEnding(gameId, signal, chunk => {
+      if (!signal.aborted) setPartialNarrative(text => text + chunk)
+    })
+      .catch(() => api.getGame(gameId, signal))
+      .then(latest => finish(latest.ending?.narrative || ending.description))
+      .catch(() => finish(ending.description))
+      .finally(() => window.clearTimeout(timeout))
+
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [gameId, ending])
+
   function leave() {
     generation.current++
     running.current = false
     if (state) void api.deleteGame(state.gameId).catch(() => {})
     setState(null)
+    setPartialNarrative('')
     setBusy(false)
     setError('')
     setExpired(false)
@@ -72,7 +110,7 @@ export function useGame() {
   }
 
   return {
-    state, busy, error, needsSync, expired, leave,
+    state, busy, error, needsSync, expired, leave, partialNarrative,
     dismissError: () => setError(''),
     start: () => run(api.createGame),
     refresh: () => state && run(() => api.getGame(state.gameId), true),

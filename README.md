@@ -57,6 +57,7 @@ no próximo acesso ao registro. Reiniciar o servidor apaga as partidas.
 | POST | `/api/games/{gameId}/visits` | Iniciar visita com `{"npcId":"bruno"}`. |
 | POST | `/api/games/{gameId}/messages` | Enviar `{"text":"..."}` ao NPC ativo. |
 | POST | `/api/games/{gameId}/visits/end` | Confirmar o encerramento da visita. |
+| POST | `/api/games/{gameId}/ending` | Transmitir a narrativa final ou recuperar o desfecho já armazenado. |
 | DELETE | `/api/games/{gameId}` | Descartar a partida. |
 
 As respostas de conversa usam NDJSON. Cada linha contém um evento `chunk` com
@@ -64,6 +65,28 @@ texto, `done` com o estado atualizado ou `error` em caso de interrupção. O ser
 mantém a partida ocupada durante o turno, inclusive se o navegador desconectar.
 Uma ação pode já ter alterado o estado quando a comunicação falha. Consulte o
 estado novamente antes de decidir se deve repetir o pedido.
+
+### Desfechos
+
+Ao confirmar a terceira saída, a API chama `Estado.resolver_final()` e guarda
+o desfecho na sessão. O campo `ending` do estado passa de `null` para um objeto
+com o título (`title`), o motivo (`description`), o resultado (`victory`) e a
+narrativa (`narrative`, inicialmente nula). As regras e a precedência dos cinco
+finais estão em `rpg/estado.py`. O terminal usa a mesma resolução e encerra
+a partida depois de apresentar o resultado.
+
+O primeiro POST em `/ending` após o anoitecimento executa `cadeia_final()` com
+o modelo da partida, resultado, motivo, inventário, locais visitados, missões e
+o histórico de conversas produzido por `Estado.formatar_historico()`. O narrador
+não recebe ferramentas de compra. A API bloqueia novas visitas e conversas.
+Solicitações antecipadas ou concorrentes retornam HTTP 409.
+
+O fluxo NDJSON envia eventos `chunk` e termina com `done`, cujo estado contém
+a narrativa definitiva. Se a IA falhar, não enviar texto ou ultrapassar 30 segundos,
+um evento `fallback` indica que a descrição oficial substitui todo o texto parcial.
+A geração independe da conexão do leitor. Repetir o POST depois da conclusão
+retorna apenas `done` com o estado salvo, sem chamar o modelo novamente.
+O cache dura enquanto a sessão existir.
 
 ### Testes
 
@@ -128,7 +151,8 @@ Diferencial: confiança (gentileza, compra, missão; máximo 1 ponto por fonte) 
 
 - `tests/test_visitas.py` — regras de visita e progressão do tempo
 - `tests/test_conversa.py` — permissões, confiança, avisos, streaming e identificador de memória
-- `tests/test_terminal.py` — confirmação e cancelamento da saída e partida até a noite
+- `tests/test_terminal.py` — confirmação e cancelamento da saída e partida até o resultado oficial
+- `tests/test_api.py` — sessões, streaming, cinco finais, concorrência e falhas do narrador
 
 ## Guia de defesa
 | Decisão | Por quê | Alternativa |

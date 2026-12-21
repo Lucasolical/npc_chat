@@ -162,3 +162,129 @@ def test_falhas_do_provedor_nao_expoem_detalhes(client, monkeypatch):
     falha = client.post("/api/games")
     assert falha.status_code == 503
     assert "dado privado" not in falha.text
+
+
+@pytest.fixture
+def narrador(monkeypatch):
+    cadeia = Mock()
+    cadeia.stream.return_value = [
+        AIMessageChunk(content="Primeiro trecho."),
+        AIMessageChunk(content="\n\nSegundo trecho."),
+    ]
+    monkeypatch.setattr(api, "cadeia_final", lambda _: cadeia)
+    return cadeia
+
+
+def anoitecer(client, url):
+    for npc in ("bruno", "lyra", "aldric"):
+        assert visitar(client, url, npc).status_code == 200
+        if npc == "bruno":
+            assert enviar(client, url, "Uma fala registrada.").status_code == 200
+        assert client.post(url + "/ending").status_code == 409
+        estado = client.post(url + "/visits/end").json()
+        if npc != "aldric":
+            assert estado["ending"] is None
+    return estado
+
+
+@pytest.mark.parametrize("itens,titulo,vitoria", [
+    ({"espada velha": 1, "pedra brilhante": 1}, "A Espada Lendaria", True),
+    ({"flauta antiga": 1, "pedra brilhante": 1}, "O Exército de Sombras", True),
+    ({"cerveja": 5}, "Ressaca Fatal", False),
+    ({"espada": 1}, "espada fragil", False),
+    ({}, "Sem Preparo", False),
+    ({"flauta antiga": 1, "pedra brilhante": 1, "espada velha": 1}, "A Espada Lendaria", True),
+])
+def test_final_oficial_e_historico(client, narrador, itens, titulo, vitoria):
+    url = criar(client)
+    with api.partida(url.split("/")[-1]) as sessao:
+        estado = sessao.estado
+        estado.inventario.update(itens)
+        estado.missoes["M"] = {"npc": "bruno", "titulo": "Teste", "aceita": True}
+        estado.resolver_final = Mock(wraps=estado.resolver_final)
+    partida = anoitecer(client, url)
+    narrador.stream.assert_not_called()
+    final = partida["ending"]
+    assert final["title"] == titulo
+    assert final["victory"] is vitoria
+    assert final["narrative"] is None
+
+    dados = eventos(client.post(url + "/ending"))
+    assert [e["type"] for e in dados] == ["chunk", "chunk", "done"]
+    resultado = dados[-1]["state"]
+    assert resultado["ending"] == {**final, "narrative": "Primeiro trecho.\n\nSegundo trecho."}
+    assert "Uma fala registrada." in estado.formatar_historico()
+    assert "Ação\n2" in estado.formatar_historico()
+    narrador.stream.assert_called_once_with({
+        "resultado_texto": "VITÓRIA" if vitoria else "DERROTA",
+        "motivo": final["description"],
+        "inventario": itens or "nenhum item",
+        "visitados": "bruno, lyra, aldric",
+        "missoes": estado.missoes,
+        "historico": estado.formatar_historico(),
+    })
+    assert eventos(client.post(url + "/ending")) == [dados[-1]]
+    assert visitar(client, url, "silas").status_code == 409
+    assert enviar(client, url, "Comprar uma cerveja").status_code == 422
+    assert client.post(url + "/visits/end").status_code == 409
+    assert client.get(url).json() == resultado
+    estado.resolver_final.assert_called_once()
+    narrador.stream.assert_called_once()
+    nova = client.get(criar(client)).json()
+    assert nova["ending"] is None and not nova["visitedNpcIds"] and not nova["inventory"]
+
+
+@pytest.mark.parametrize("modo", ["antes", "durante", "vazio", "timeout"])
+def test_fallback_definitivo(client, narrador, monkeypatch, modo):
+    url = criar(client)
+    final = anoitecer(client, url)["ending"]
+    liberar = Event()
+
+    def falhar(dados):
+        if modo == "durante":
+            yield AIMessageChunk(content="incompleto")
+        if modo == "timeout":
+            liberar.wait(2)
+            yield AIMessageChunk(content="tardio")
+            return
+        if modo == "vazio":
+            yield AIMessageChunk(content="  ")
+            return
+        raise RuntimeError("informação interna")
+
+    narrador.stream.side_effect = falhar
+    if modo == "timeout":
+        monkeypatch.setattr(api, "LIMITE_NARRACAO", 0.1)
+    try:
+        dados = eventos(client.post(url + "/ending"))
+    finally:
+        liberar.set()
+    assert dados[-2] == {"type": "fallback", "text": final["description"]}
+    assert dados[-1]["state"]["ending"] == {**final, "narrative": final["description"]}
+    assert eventos(client.post(url + "/ending")) == [dados[-1]]
+    narrador.stream.assert_called_once()
+
+
+def test_final_concorrente_e_contraditorio(client, narrador):
+    url = criar(client)
+    anoitecer(client, url)
+    inicio, liberar = Event(), Event()
+
+    def gerar(dados):
+        inicio.set()
+        liberar.wait(5)
+        yield AIMessageChunk(content="Vitória!")
+
+    narrador.stream.side_effect = gerar
+    with ThreadPoolExecutor() as executor:
+        resposta = executor.submit(client.post, url + "/ending")
+        try:
+            assert inicio.wait(5)
+            assert client.post(url + "/ending").status_code == 409
+            assert enviar(client, url).status_code == 409
+            assert visitar(client, url).status_code == 409
+        finally:
+            liberar.set()
+        final = eventos(resposta.result())[-1]["state"]["ending"]
+    assert final["title"] == "Sem Preparo" and not final["victory"]
+    narrador.stream.assert_called_once()

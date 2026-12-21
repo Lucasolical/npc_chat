@@ -19,6 +19,9 @@ class Sessao:
     estado: Estado
     agentes: dict
     analisar: object
+    modelo: object
+    desfecho: dict[str, str | bool] | None = None
+    narrativa: str | None = None
     id: str = field(default_factory=lambda: uuid4().hex)
     ultimo_uso: float = field(default_factory=monotonic)
     ocupada: bool = False
@@ -28,7 +31,7 @@ def nova_sessao() -> Sessao:
     modelo = init_chat_model(os.environ["MODELO"], temperature=0.3)
     estado, memoria = Estado(), InMemorySaver()
     agentes = {i: criar_npc(n, estado, modelo, memoria) for i, n in NPCS.items()}
-    return Sessao(estado, agentes, cadeia_analise(modelo))
+    return Sessao(estado, agentes, cadeia_analise(modelo), modelo)
 
 
 class Sessoes:

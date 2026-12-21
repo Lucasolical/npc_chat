@@ -66,6 +66,7 @@ function App() {
     }
     if (document.querySelector('dialog[open]')) return
     if (screen === 'game' && (game.busy || game.state?.activeNpcId)) return
+    if (game.state?.ending && !game.state.ending.narrative) return
     returnToMenu()
   })
 
@@ -120,7 +121,15 @@ function App() {
         const state = game.state
         if (!state) return null
         if (state.nightfall || state.period === 'noite') {
-          return <Nightfall onBack={returnToMenu} onClickCapture={handleClickCapture} />
+          return (
+            <Nightfall
+              ending={state.ending}
+              partialNarrative={game.partialNarrative}
+              textSpeed={settings.textSpeed}
+              onBack={returnToMenu}
+              onClickCapture={handleClickCapture}
+            />
+          )
         }
         const image = villageImages[state.period]
         const location = locations.find(place => place.npcId === state.activeNpcId)

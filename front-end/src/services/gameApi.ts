@@ -8,7 +8,15 @@ type Quest = {
   aceita: boolean
 }
 
+export type Ending = {
+  title: string
+  victory: boolean
+  description: string
+  narrative: string | null
+}
+
 export type GameState = {
+  ending: Ending | null
   gameId: string
   period: 'manha' | 'meio_dia' | 'tarde' | 'noite'
   time: string
@@ -25,6 +33,7 @@ export type GameState = {
 
 type StreamEvent =
   | { type: 'chunk'; text: string }
+  | { type: 'fallback'; text: string }
   | { type: 'done'; state: GameState }
   | { type: 'error'; message: string }
 
@@ -37,9 +46,10 @@ export class GameError extends Error {
   }
 }
 
-async function request(path: string, method: string, body?: object) {
+async function request(path: string, method: string, body?: object, signal?: AbortSignal) {
   const response = await fetch('/api/games' + path, {
     method,
+    signal,
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: JSON.stringify(body),
     cache: 'no-store',
@@ -58,13 +68,25 @@ async function state(path: string, method: string, body?: object): Promise<GameS
 }
 
 export const createGame = () => state('', 'POST')
-export const getGame = (id: string) => state('/' + id, 'GET')
+export async function getGame(id: string, signal?: AbortSignal): Promise<GameState> {
+  const response = await request('/' + id, 'GET', undefined, signal)
+  return response.json()
+}
 export const startVisit = (id: string, npcId: NpcId) => state(`/${id}/visits`, 'POST', { npcId })
 export const endVisit = (id: string) => state(`/${id}/visits/end`, 'POST')
 export const deleteGame = (id: string) => request('/' + id, 'DELETE')
 
 export async function sendMessage(id: string, text: string, onChunk: (text: string) => void) {
   const response = await request(`/${id}/messages`, 'POST', { text })
+  return readStream(response, onChunk)
+}
+
+export async function streamEnding(id: string, signal: AbortSignal, onChunk: (text: string) => void) {
+  const response = await request(`/${id}/ending`, 'POST', undefined, signal)
+  return readStream(response, onChunk)
+}
+
+async function readStream(response: Response, onChunk: (text: string) => void) {
   const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
   if (!reader) throw new GameError('Não foi possível abrir a resposta.')
 
@@ -80,6 +102,8 @@ export async function sendMessage(id: string, text: string, onChunk: (text: stri
         if (!line.trim()) continue
         const event: StreamEvent = JSON.parse(line)
         if (event.type === 'error') throw new GameError(event.message)
+        // O evento done traz a narrativa definitiva, inclusive em caso de fallback.
+        if (event.type === 'fallback') continue
         if (event.type === 'done') return event.state
         if (event.type === 'chunk') onChunk(event.text)
       }
