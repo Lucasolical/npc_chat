@@ -65,10 +65,13 @@ const speedFactors: Record<TextSpeed, number> = { Lenta: 1.25, Normal: 1, Rápid
 type PrologueProps = {
   textSpeed: TextSpeed
   onClickCapture: MouseEventHandler<HTMLDivElement>
+  ready: boolean
+  error: string
+  onRetry: () => void
   onContinue: () => void
 }
 
-function Prologue({ textSpeed, onClickCapture, onContinue }: PrologueProps) {
+function Prologue({ textSpeed, onClickCapture, ready, error, onRetry, onContinue }: PrologueProps) {
   const region = useRef<HTMLDivElement>(null)
   const [buttonReady, setButtonReady] = useState(false)
   const [index, setIndex] = useState(0)
@@ -165,16 +168,17 @@ function Prologue({ textSpeed, onClickCapture, onContinue }: PrologueProps) {
               {text}
             </p>
           ))}
+          {final && error && (buttonReady || reducedMotion) && <span role="alert">{error}</span>}
           {final && (
             <button
               type="button"
               className="menu-button"
-              disabled={!reducedMotion && !buttonReady}
+              disabled={(!reducedMotion && !buttonReady) || (!ready && !error)}
               onAnimationEnd={() => setButtonReady(true)}
-              onClick={onContinue}
+              onClick={error ? onRetry : onContinue}
               style={{ animationDelay: `${1700 * factor}ms`, animationDuration: `${800 * factor}ms` }}
             >
-              Começar
+              {error ? 'Tentar novamente' : ready ? 'Começar' : 'Preparando partida…'}
             </button>
           )}
         </div>

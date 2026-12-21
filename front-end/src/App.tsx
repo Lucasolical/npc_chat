@@ -1,8 +1,11 @@
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
 import { preload } from 'react-dom'
 import villageMorning from './assets/village/village_morning.jpg'
 import menuMusic from './assets/audio/music/winds-of-valor.ogg'
 import menuClick from './assets/audio/sfx/menu-click.wav'
+import GameStatus from './components/gamestatus/GameStatus'
+import { useGame } from './hooks/useGame'
+import Nightfall from './screens/nightfall/Nightfall'
 import { useMusic } from './hooks/useMusic'
 import { useSoundEffect } from './hooks/useSoundEffect'
 import { loadSettings, saveSettings, type Settings } from './settings'
@@ -13,31 +16,22 @@ import Menu, { type MenuAction } from './screens/menu/Menu'
 import Options from './screens/options/Options'
 import Prologue from './screens/prologue/Prologue'
 import Village from './screens/village/Village'
-import type { LocationId, VillageLocation } from './screens/village/locations'
+import { locations, type VillageLocation } from './screens/village/locations'
 
 const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
 const menuClickVolumeMultiplier = 0.65
 
-type Screen =
-  | { type: 'main' | MenuAction }
-  | { type: 'village'; initialFocus?: LocationId }
-  | { type: 'encounter'; location: VillageLocation }
-
-function previousScreen(screen: Screen): Screen {
-  if (screen.type === 'encounter') {
-    return { type: 'village', initialFocus: screen.location.id }
-  }
-  return { type: 'main' }
-}
+type Screen = 'main' | MenuAction | 'game'
 
 function App() {
-  const [screen, setScreen] = useState<Screen>({ type: 'main' })
+  const [screen, setScreen] = useState<Screen>('main')
+  const game = useGame()
   const [lastAction, setLastAction] = useState<MenuAction>('prologue')
   const [settings, setSettings] = useState(loadSettings)
   const [storageError, setStorageError] = useState(false)
   const musicVolume = (settings.master / 100) * (settings.music / 100)
   const effectsVolume = (settings.master / 100) * (settings.effects / 100)
-  const storyScreen = screen.type === 'prologue' || screen.type === 'village' || screen.type === 'encounter'
+  const storyScreen = screen === 'prologue' || screen === 'game'
   const currentMusic = storyScreen && prologueMusic ? prologueMusic : menuMusic
   const { stopMusic } = useMusic(currentMusic, musicVolume)
   const playClick = useSoundEffect(menuClick, effectsVolume * menuClickVolumeMultiplier)
@@ -55,22 +49,31 @@ function App() {
     setStorageError(!saveSettings(next))
   }
 
-  useEffect(() => {
-    if (screen.type === 'main' || screen.type === 'goodbye') return
+  function returnToMenu() {
+    game.leave()
+    setScreen('main')
+  }
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
-      // Some browsers deliver Escape to the page while still in fullscreen.
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(error => console.warn('Unable to exit fullscreen', error))
-        return
-      }
-      setScreen(previousScreen)
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+    if (screen === 'main' || screen === 'goodbye') return
+    if (document.fullscreenElement) {
+      event.preventDefault()
+      document.exitFullscreen().catch(error => console.warn('Unable to exit fullscreen', error))
+      return
     }
+    if (document.querySelector('dialog[open]')) return
+    if (screen === 'game' && (game.busy || game.state?.activeNpcId)) return
+    returnToMenu()
+  })
 
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      handleEscape(event)
+    }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [screen])
+  }, [])
 
   function openScreen(action: MenuAction) {
     if (action === 'goodbye') {
@@ -79,20 +82,21 @@ function App() {
       if (window.closed) return
     }
     setLastAction(action)
-    setScreen({ type: action })
+    if (action === 'prologue') void game.start()
+    setScreen(action)
   }
 
   function openEncounter(location: VillageLocation) {
     void playClick()
-    setScreen({ type: 'encounter', location })
+    void game.visit(location.npcId)
   }
 
   function renderScreen() {
-    switch (screen.type) {
+    switch (screen) {
       case 'main':
         return <Menu initialAction={lastAction} onOpen={openScreen} onClickCapture={handleClickCapture} />
       case 'credits':
-        return <Credits onClickCapture={handleClickCapture} onBack={() => setScreen({ type: 'main' })} />
+        return <Credits onClickCapture={handleClickCapture} onBack={() => setScreen('main')} />
       case 'options':
         return (
           <Options
@@ -100,7 +104,7 @@ function App() {
             settings={settings}
             onSettingsChange={updateSettings}
             storageError={storageError}
-            onBack={() => setScreen({ type: 'main' })}
+            onBack={() => setScreen('main')}
           />
         )
       case 'prologue':
@@ -109,19 +113,32 @@ function App() {
           <Prologue
             textSpeed={settings.textSpeed}
             onClickCapture={handleClickCapture}
-            onContinue={() => setScreen({ type: 'village' })}
+            ready={!!game.state}
+            error={game.error}
+            onRetry={game.start}
+            onContinue={() => setScreen('game')}
           />
         )
-      case 'village':
-        return <Village initialFocus={screen.initialFocus} onSelect={openEncounter} />
-      case 'encounter':
+      case 'game': {
+        const state = game.state
+        if (!state) return null
+        if (state.nightfall) return <Nightfall onBack={returnToMenu} onClickCapture={handleClickCapture} />
+        const location = locations.find(place => place.npcId === state.activeNpcId)
         return (
-          <Encounter
-            location={screen.location}
-            onClickCapture={handleClickCapture}
-            onBack={() => setScreen(previousScreen)}
-          />
+          <div onClickCapture={handleClickCapture}>
+            {location ? (
+              <Encounter location={location} game={game} />
+            ) : (
+              <Village
+                state={state}
+                blocked={game.busy || game.needsSync}
+                onSelect={openEncounter}
+              />
+            )}
+            <GameStatus game={game} state={state} onBack={returnToMenu} />
+          </div>
         )
+      }
       case 'goodbye':
         return <Goodbye />
     }

@@ -8,14 +8,22 @@ Este é um projeto acadêmico da disciplina de TELP do curso de Sistemas de Info
 
 Use Node.js e npm. As versões instaladas do Vite e do ESLint são compatíveis em conjunto com Node.js `^20.19.0 || ^22.13.0 || >=24`. O projeto foi testado com Node.js 22.24.0 e npm 10.9.9.
 
-No diretório `front-end/`, instale as dependências do `package-lock.json` e inicie o servidor de desenvolvimento.
+Primeiro, siga a [configuração do Python e do arquivo .env](../README.md#como-executar-o-jogo).
+Na raiz do projeto, com o ambiente virtual ativo, inicie a API em um terminal.
+
+```sh
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Em outro terminal, no diretório `front-end/`, instale as dependências do `package-lock.json` e inicie o servidor de desenvolvimento.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem iniciar o back-end.
+Abra o endereço exibido pelo Vite no terminal. O menu funciona sem a API. Para começar uma partida, mantenha os dois servidores ativos.
+O proxy do Vite encaminha `/api` para `http://127.0.0.1:8000`. Nunca coloque a chave da IA em variáveis `VITE_` ou em arquivos do front-end.
 
 | Comando | Finalidade |
 | --- | --- |
@@ -31,7 +39,8 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 | `src/screens/` | Reunir os componentes e estilos de cada tela. `menu/Menu.tsx` controla a seleção e o foco no menu principal. Os contornos e as posições dos nomes no mapa ficam em `village/locations.ts`. |
 | `src/components/` | Compartilhar o logotipo, o símbolo da brasa e a estrutura de Opções e Créditos. |
 | `src/assets/` | Armazenar imagens, fontes, licenças das fontes e arquivos de áudio. |
-| `src/hooks/` | Controlar a reprodução de músicas e efeitos sonoros. |
+| `src/hooks/` | Controlar o áudio e coordenar a sessão do jogo em `useGame.ts`. |
+| `src/services/gameApi.ts` | Tipar o estado, fazer requisições e ler os eventos NDJSON do diálogo. |
 | `src/settings.ts` | Definir, validar, carregar e salvar as configurações. |
 | `src/npcs.ts` | Centralizar os nomes e papéis dos personagens e definir o tipo `NpcId`. |
 | `src/index.css` | Registrar as fontes e definir as cores, famílias tipográficas e regras globais. |
@@ -42,11 +51,13 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 - **Menu principal** — navegação com mouse, setas para cima e para baixo ou Tab. Enter e Espaço ativam o botão em foco.
 - **Opções** — controle dos volumes, tela cheia, velocidade do texto e restauração dos valores padrão.
 - **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. Ao final, Começar abre o mapa de Grimália.
-- **Grimália** — selecione um local com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. A seleção abre o encontro sem registrar visitas ou consumir tempo.
-- **Encontros** — a tela apresenta o nome e a ocupação do personagem. O envio de mensagens permanece desabilitado. Use Voltar à vila ou Esc para retornar ao mapa com o foco no local selecionado.
+- **Grimália** — selecione um local com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. A API autoriza a entrada. As brasas indicam as visitas restantes e os locais já visitados ficam bloqueados.
+- **Encontros** — envie de 1 a 600 caracteres por Enter ou Enviar. A resposta aparece em trechos. Aguarde a conclusão para enviar outra mensagem ou sair. Voltar à vila e Esc pedem confirmação. Encerrar a visita avança o tempo e impede o retorno ao local.
+- **Estado da partida** — consulte horário, período, visitas, moedas, inventário, missões e confiança no mapa e nos encontros. Se a sincronização falhar, use Sincronizar antes de continuar. Nenhuma mensagem é reenviada automaticamente.
+- **Anoitecimento** — depois da terceira visita encerrada, a tela provisória anuncia a aproximação do dragão e permite voltar ao menu.
 - **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
 
-Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo.
+Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo. Voltar ao menu descarta a partida. Recarregar a página perde o progresso. As preferências locais são preservadas.
 
 ## Personagens de Grimália
 

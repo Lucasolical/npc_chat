@@ -9,6 +9,7 @@ export default defineConfig(({ command }) => {
 
   return {
     plugins: [react()],
+    server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
     define: {
       'import.meta.env.PROLOGUE_MUSIC': JSON.stringify(localMusic ? `/${prologueMusic}` : null),
     },

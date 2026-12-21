@@ -1,0 +1,23 @@
+.nightfall {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  min-height: 100dvh;
+  background: var(--color-wine-darkest);
+  color: var(--color-ivory);
+  font: 600 clamp(1.4rem, 3vw, 2rem)/1.4 var(--font-text);
+}
+
+.nightfall h1 {
+  font: 400 2em/1.2 var(--font-title);
+  margin: 0;
+  outline: none;
+}
+
+.nightfall button {
+  color: var(--color-gold-aged);
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}

@@ -1,28 +1,31 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
+import type { GameState } from '../../services/gameApi'
 import Ember from '../../components/ember/Ember'
 import villageMorning from '../../assets/village/village_morning.jpg'
 import { locations, type LocationId, type VillageLocation } from './locations'
 import './Village.css'
 
 type VillageProps = {
-  initialFocus?: LocationId
+  state: GameState
+  blocked: boolean
   onSelect: (location: VillageLocation) => void
 }
 
-function Village({ initialFocus, onSelect }: VillageProps) {
+function Village({ state, blocked, onSelect }: VillageProps) {
   const village = useRef<HTMLElement>(null)
   const [active, setActive] = useState<LocationId | null>(null)
-  const selectedPath = useRef<SVGPathElement>(null)
+  const remaining = state.remainingVisits
+  const visitLabel = remaining === 1 ? 'Visita restante' : 'Visitas restantes'
 
   useLayoutEffect(() => {
-    (selectedPath.current ?? village.current)?.focus()
+    village.current?.focus()
   }, [])
 
   function handleKeyDown(event: KeyboardEvent<SVGPathElement>, location: VillageLocation) {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    if (!event.repeat) onSelect(location)
+    if (!blocked && !event.repeat) onSelect(location)
   }
 
   return (
@@ -51,6 +54,7 @@ function Village({ initialFocus, onSelect }: VillageProps) {
           </defs>
           {locations.map(location => {
             const { id, name, path } = location
+            if (!state.availableNpcIds.includes(location.npcId)) return null
             return (
               <g key={id} className={active === id ? 'location highlighted' : 'location'}>
                 <rect
@@ -60,7 +64,7 @@ function Village({ initialFocus, onSelect }: VillageProps) {
                   mask={`url(#light-${id})`}
                 />
                 <path
-                  ref={initialFocus === id ? selectedPath : undefined}
+                  aria-disabled={blocked}
                   d={path}
                   role="button"
                   aria-label={name}
@@ -78,7 +82,7 @@ function Village({ initialFocus, onSelect }: VillageProps) {
                     if (active === id) setActive(null)
                   }}
                   onKeyDown={event => handleKeyDown(event, location)}
-                  onClick={() => onSelect(location)}
+                  onClick={() => !blocked && onSelect(location)}
                 />
               </g>
             )
@@ -109,10 +113,10 @@ function Village({ initialFocus, onSelect }: VillageProps) {
             {name}
           </span>
         ))}
-        <div className="village-visits" role="img" aria-label="3 visitas restantes">
-          Visitas restantes
+        <div className="village-visits" role="img" aria-label={`${remaining} ${visitLabel.toLowerCase()}`}>
+          {visitLabel}
           <div className="visit-embers" aria-hidden="true">
-            {[1, 2, 3].map(visit => (
+            {Array.from({ length: remaining }, (_, visit) => (
               <svg key={visit} viewBox="139 0 22 36" fill="currentColor">
                 <Ember />
               </svg>
