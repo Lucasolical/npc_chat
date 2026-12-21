@@ -7,25 +7,37 @@ import { useMusic } from './hooks/useMusic'
 import { useSoundEffect } from './hooks/useSoundEffect'
 import { loadSettings, saveSettings, type Settings } from './settings'
 import Credits from './screens/credits/Credits'
+import Encounter from './screens/encounter/Encounter'
 import Goodbye from './screens/goodbye/Goodbye'
 import Menu, { type MenuAction } from './screens/menu/Menu'
 import Options from './screens/options/Options'
 import Prologue from './screens/prologue/Prologue'
 import Village from './screens/village/Village'
+import type { LocationId, VillageLocation } from './screens/village/locations'
 
 const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
 const menuClickVolumeMultiplier = 0.65
 
-type Screen = 'main' | MenuAction | 'village'
+type Screen =
+  | { type: 'main' | MenuAction }
+  | { type: 'village'; initialFocus?: LocationId }
+  | { type: 'encounter'; location: VillageLocation }
+
+function previousScreen(screen: Screen): Screen {
+  if (screen.type === 'encounter') {
+    return { type: 'village', initialFocus: screen.location.id }
+  }
+  return { type: 'main' }
+}
 
 function App() {
-  const [screen, setScreen] = useState<Screen>('main')
+  const [screen, setScreen] = useState<Screen>({ type: 'main' })
   const [lastAction, setLastAction] = useState<MenuAction>('prologue')
   const [settings, setSettings] = useState(loadSettings)
   const [storageError, setStorageError] = useState(false)
   const musicVolume = (settings.master / 100) * (settings.music / 100)
   const effectsVolume = (settings.master / 100) * (settings.effects / 100)
-  const storyScreen = screen === 'prologue' || screen === 'village'
+  const storyScreen = screen.type === 'prologue' || screen.type === 'village' || screen.type === 'encounter'
   const currentMusic = storyScreen && prologueMusic ? prologueMusic : menuMusic
   const { stopMusic } = useMusic(currentMusic, musicVolume)
   const playClick = useSoundEffect(menuClick, effectsVolume * menuClickVolumeMultiplier)
@@ -44,7 +56,7 @@ function App() {
   }
 
   useEffect(() => {
-    if (screen === 'main' || screen === 'goodbye') return
+    if (screen.type === 'main' || screen.type === 'goodbye') return
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
@@ -53,7 +65,7 @@ function App() {
         document.exitFullscreen().catch(error => console.warn('Unable to exit fullscreen', error))
         return
       }
-      setScreen('main')
+      setScreen(previousScreen)
     }
 
     window.addEventListener('keydown', handleKeyDown)
@@ -67,15 +79,20 @@ function App() {
       if (window.closed) return
     }
     setLastAction(action)
-    setScreen(action)
+    setScreen({ type: action })
+  }
+
+  function openEncounter(location: VillageLocation) {
+    void playClick()
+    setScreen({ type: 'encounter', location })
   }
 
   function renderScreen() {
-    switch (screen) {
+    switch (screen.type) {
       case 'main':
         return <Menu initialAction={lastAction} onOpen={openScreen} onClickCapture={handleClickCapture} />
       case 'credits':
-        return <Credits onClickCapture={handleClickCapture} onBack={() => setScreen('main')} />
+        return <Credits onClickCapture={handleClickCapture} onBack={() => setScreen({ type: 'main' })} />
       case 'options':
         return (
           <Options
@@ -83,7 +100,7 @@ function App() {
             settings={settings}
             onSettingsChange={updateSettings}
             storageError={storageError}
-            onBack={() => setScreen('main')}
+            onBack={() => setScreen({ type: 'main' })}
           />
         )
       case 'prologue':
@@ -92,11 +109,19 @@ function App() {
           <Prologue
             textSpeed={settings.textSpeed}
             onClickCapture={handleClickCapture}
-            onContinue={() => setScreen('village')}
+            onContinue={() => setScreen({ type: 'village' })}
           />
         )
       case 'village':
-        return <Village onSelect={() => void playClick()} />
+        return <Village initialFocus={screen.initialFocus} onSelect={openEncounter} />
+      case 'encounter':
+        return (
+          <Encounter
+            location={screen.location}
+            onClickCapture={handleClickCapture}
+            onBack={() => setScreen(previousScreen)}
+          />
+        )
       case 'goodbye':
         return <Goodbye />
     }

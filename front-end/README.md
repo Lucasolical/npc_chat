@@ -33,6 +33,7 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 | `src/assets/` | Armazenar imagens, fontes, licenças das fontes e arquivos de áudio. |
 | `src/hooks/` | Controlar a reprodução de músicas e efeitos sonoros. |
 | `src/settings.ts` | Definir, validar, carregar e salvar as configurações. |
+| `src/npcs.ts` | Centralizar os nomes e papéis dos personagens e definir o tipo `NpcId`. |
 | `src/index.css` | Registrar as fontes e definir as cores, famílias tipográficas e regras globais. |
 | `vite.config.ts` | Configurar o React no Vite e detectar a música opcional da introdução. |
 
@@ -41,10 +42,23 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 - **Menu principal** — navegação com mouse, setas para cima e para baixo ou Tab. Enter e Espaço ativam o botão em foco.
 - **Opções** — controle dos volumes, tela cheia, velocidade do texto e restauração dos valores padrão.
 - **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. Ao final, Começar abre o mapa de Grimália.
-- **Grimália** — selecione a Estalagem, o Quartel, a Praça, a Loja de poções ou o Mercado com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. Os interiores ainda não estão disponíveis. A seleção não registra visitas nem consome tempo.
+- **Grimália** — selecione um local com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. A seleção abre o encontro sem registrar visitas ou consumir tempo.
+- **Encontros** — a tela apresenta o nome e a ocupação do personagem. O envio de mensagens permanece desabilitado. Use Voltar à vila ou Esc para retornar ao mapa com o foco no local selecionado.
 - **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
 
 Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo.
+
+## Personagens de Grimália
+
+Em `src/screens/village/locations.ts`, cada local mantém seu próprio `id` e referencia um personagem por `npcId`. Esse identificador é a chave em `src/npcs.ts` e corresponde ao identificador em `rpg/npcs.py` da branch `develop`. O mapa exibe apenas o nome do local.
+
+| locationId | Local | npcId | Nome | Papel |
+| --- | --- | --- | --- | --- |
+| `inn` | Estalagem | `bruno` | Bruno | Estalajadeiro |
+| `square` | Praça | `silas` | Silas | Bardo |
+| `barracks` | Quartel | `aldric` | Aldric | Guarda do portão |
+| `market` | Mercado | `lyra` | Lyra | Mercadora |
+| `potionShop` | Loja de poções | `lanser` | Lanser | Mago |
 
 ## Áudio e preferências
 

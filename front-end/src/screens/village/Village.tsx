@@ -1,46 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { CSSProperties, KeyboardEvent } from 'react'
 import Ember from '../../components/ember/Ember'
 import villageMorning from '../../assets/village/village_morning.jpg'
-import { locations, type LocationId } from './locations'
+import { locations, type LocationId, type VillageLocation } from './locations'
 import './Village.css'
 
 type VillageProps = {
-  onSelect: (id: LocationId) => void
+  initialFocus?: LocationId
+  onSelect: (location: VillageLocation) => void
 }
 
-function Village({ onSelect }: VillageProps) {
+function Village({ initialFocus, onSelect }: VillageProps) {
   const village = useRef<HTMLElement>(null)
   const [active, setActive] = useState<LocationId | null>(null)
-  const touchInput = useRef(false)
-  const touchTimer = useRef<number | undefined>(undefined)
+  const selectedPath = useRef<SVGPathElement>(null)
 
   useLayoutEffect(() => {
-    village.current?.focus()
+    (selectedPath.current ?? village.current)?.focus()
   }, [])
 
-  useEffect(() => () => window.clearTimeout(touchTimer.current), [])
-
-  function highlight(id: LocationId | null) {
-    window.clearTimeout(touchTimer.current)
-    setActive(id)
-  }
-
-  function handlePointerDown(event: PointerEvent<HTMLElement>) {
-    touchInput.current = event.pointerType === 'touch'
-    if (!(event.target instanceof SVGPathElement)) highlight(null)
-  }
-
-  function select(id: LocationId, temporary = false) {
-    highlight(id)
-    onSelect(id)
-    if (temporary) touchTimer.current = window.setTimeout(() => setActive(null), 1500)
-  }
-
-  function handleKeyDown(event: KeyboardEvent<SVGPathElement>, id: LocationId) {
+  function handleKeyDown(event: KeyboardEvent<SVGPathElement>, location: VillageLocation) {
     if (event.key !== 'Enter' && event.key !== ' ') return
     event.preventDefault()
-    if (!event.repeat) select(id)
+    if (!event.repeat) onSelect(location)
   }
 
   return (
@@ -50,7 +32,6 @@ function Village({ onSelect }: VillageProps) {
       tabIndex={-1}
       aria-label="Grimália"
       aria-describedby="village-instructions"
-      onPointerDown={handlePointerDown}
     >
       <div className="village-map">
         <img src={villageMorning} alt="" draggable={false} />
@@ -68,34 +49,40 @@ function Village({ onSelect }: VillageProps) {
               </mask>
             ))}
           </defs>
-          {locations.map(({ id, name, path }) => (
-            <g key={id} className={active === id ? 'location highlighted' : 'location'}>
-              <rect
-                className="location-light"
-                width="100%"
-                height="100%"
-                mask={`url(#light-${id})`}
-              />
-              <path
-                d={path}
-                role="button"
-                aria-label={name}
-                tabIndex={0}
-                onPointerMove={event => {
-                  if (event.pointerType !== 'touch' && active !== id) highlight(id)
-                }}
-                onPointerLeave={event => {
-                  if (event.pointerType !== 'touch' && active === id) highlight(null)
-                }}
-                onFocus={() => highlight(id)}
-                onBlur={() => {
-                  if (active === id) highlight(null)
-                }}
-                onKeyDown={event => handleKeyDown(event, id)}
-                onClick={() => select(id, touchInput.current)}
-              />
-            </g>
-          ))}
+          {locations.map(location => {
+            const { id, name, path } = location
+            return (
+              <g key={id} className={active === id ? 'location highlighted' : 'location'}>
+                <rect
+                  className="location-light"
+                  width="100%"
+                  height="100%"
+                  mask={`url(#light-${id})`}
+                />
+                <path
+                  ref={initialFocus === id ? selectedPath : undefined}
+                  d={path}
+                  role="button"
+                  aria-label={name}
+                  tabIndex={0}
+                  onPointerMove={event => {
+                    if (event.pointerType !== 'touch' && active !== id) setActive(id)
+                  }}
+                  onPointerLeave={event => {
+                    if (event.pointerType !== 'touch' && active === id) setActive(null)
+                  }}
+                  onFocus={event => {
+                    if (event.currentTarget.matches(':focus-visible')) setActive(id)
+                  }}
+                  onBlur={() => {
+                    if (active === id) setActive(null)
+                  }}
+                  onKeyDown={event => handleKeyDown(event, location)}
+                  onClick={() => onSelect(location)}
+                />
+              </g>
+            )
+          })}
         </svg>
         {locations.map(({ id, markerX, markerY }) => (
           <svg

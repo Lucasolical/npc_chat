@@ -1,0 +1,130 @@
+.encounter {
+  height: 100dvh;
+  overflow-y: auto;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  padding: clamp(1.5rem, 9dvh, 6rem) 5vw 2dvh;
+  gap: clamp(1rem, 5dvh, 4rem);
+  color: var(--color-ivory-title);
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--color-wine-deep), transparent 68%),
+    radial-gradient(ellipse, var(--color-wine-dark), var(--color-wine-darkest) 75%, #000);
+  font: 600 clamp(1.25rem, 1.7vw, 1.625rem)/1.55 var(--font-text);
+}
+
+.encounter-content {
+  width: min(100%, 46rem);
+  min-width: 0;
+  justify-self: center;
+  display: grid;
+  grid-template-rows: auto minmax(5rem, 1fr) auto;
+}
+
+.encounter header {
+  text-align: center;
+}
+
+.encounter header p {
+  margin: 0 0 0.65rem;
+  color: var(--color-gold-aged);
+  font-size: 0.76em;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.encounter h1 {
+  margin: 0;
+  font: 400 clamp(2.4rem, 6vw, 5rem)/1.1 var(--font-title);
+  text-shadow: 0 2px 8px var(--color-wine-darkest);
+  outline: none;
+}
+
+.encounter h1 span {
+  display: block;
+  margin-top: 0.35rem;
+  color: var(--color-gold-aged);
+  font: 600 clamp(1.2rem, 1.7vw, 1.6rem)/1.3 var(--font-text);
+}
+
+.encounter header::after {
+  content: '';
+  display: block;
+  width: min(65%, 16rem);
+  height: 0.65rem;
+  margin: clamp(0.75rem, 2.5dvh, 2rem) auto 0;
+  background: linear-gradient(90deg, transparent, var(--color-gold) 45% 55%, transparent);
+  clip-path: polygon(0 50%, 48% 43%, 50% 0, 52% 43%, 100% 50%, 52% 57%, 50% 100%, 48% 57%);
+}
+
+.encounter-dialogue {
+  contain: size;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding-block: 1rem;
+  scrollbar-color: var(--color-gold) transparent;
+}
+
+.encounter-dialogue > blockquote {
+  margin: 1em 0;
+  color: var(--color-ivory);
+}
+
+.encounter-dialogue > p {
+  margin: 1em 0 1em 8%;
+  color: var(--color-gold-aged);
+  text-align: right;
+}
+
+.encounter-reply {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  border-block: 1px solid rgb(196 154 88 / 40%);
+  padding: 0.45rem 0.25rem;
+}
+
+.encounter button,
+.encounter input {
+  background: transparent;
+  border: none;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--color-gold-aged);
+}
+
+.encounter input {
+  font-size: clamp(1rem, 4vw, 1em);
+}
+
+.encounter input::placeholder {
+  color: var(--color-ivory-title);
+  opacity: 0.75;
+}
+
+.encounter :disabled {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.encounter .encounter-back {
+  justify-self: start;
+  cursor: pointer;
+  font-size: 0.95em;
+}
+
+.encounter-back:is(:hover, :focus-visible) {
+  color: var(--color-ivory);
+  text-shadow: 0 0 10px var(--color-gold-glow);
+}
+
+.encounter :is(button, input, .encounter-dialogue):focus-visible {
+  outline: 2px solid var(--color-gold-aged);
+  outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .encounter {
+    animation: menu-fade-in 450ms ease-out;
+  }
+}

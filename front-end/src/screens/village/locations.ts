@@ -1,6 +1,9 @@
-type VillageLocation = {
+import type { NpcId } from '../../npcs'
+
+type LocationDefinition = {
   id: string
   name: string
+  npcId: NpcId
   path: string
   markerX: number
   markerY: number
@@ -15,6 +18,7 @@ export const locations = [
     markerX: 161,
     markerY: 88,
     name: 'Estalagem',
+    npcId: 'bruno',
     labelX: 171,
     labelY: 220,
     path: `M76 121 L78 70 Q82 57 125 51 Q155 39 187 57
@@ -28,6 +32,7 @@ export const locations = [
     markerX: 1180,
     markerY: 102,
     name: 'Quartel',
+    npcId: 'aldric',
     labelX: 1170,
     labelY: 298,
     path: `M1053 160 L1111 136 L1111 111 L1106 109 L1133 55
@@ -42,6 +47,7 @@ export const locations = [
     markerX: 692,
     markerY: 347,
     name: 'Praça',
+    npcId: 'silas',
     labelX: 732,
     labelY: 412,
     path: `M645 327 L655 326 L655 318 L665 316 L665 310 L653 311
@@ -55,6 +61,7 @@ export const locations = [
     markerX: 149,
     markerY: 476,
     name: 'Loja de poções',
+    npcId: 'lanser',
     labelX: 181,
     labelY: 656,
     path: `M88 498 Q119 457 120 422 L125 419 L130 429 L162 441
@@ -70,6 +77,7 @@ export const locations = [
     markerX: 1150,
     markerY: 541,
     name: 'Mercado',
+    npcId: 'lyra',
     labelX: 1176,
     labelY: 425,
     path: `M1060 554 L1103 526 L1113 530 L1115 510 Q1154 490 1187 460
@@ -80,6 +88,7 @@ export const locations = [
       L1148 640 L1147 633 L1137 636 L1099 624 L1098 611
       L1088 615 L1063 608 Z`,
   },
-] as const satisfies readonly VillageLocation[]
+] as const satisfies readonly LocationDefinition[]
 
-export type LocationId = (typeof locations)[number]['id']
+export type VillageLocation = (typeof locations)[number]
+export type LocationId = VillageLocation['id']
