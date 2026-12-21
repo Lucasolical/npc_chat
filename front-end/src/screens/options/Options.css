@@ -1,0 +1,142 @@
+.options-panel {
+  width: min(100%, 36em);
+  display: grid;
+  gap: clamp(1rem, 3vh, 2.5rem);
+}
+
+.option-row {
+  display: grid;
+  grid-template-columns: 1fr 45%;
+  align-items: center;
+  gap: 1em;
+  min-height: 2em;
+}
+
+.volume-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.6em;
+  align-items: center;
+  gap: 0.5em;
+}
+
+/* Keep the native range interactive across the full height of the control. */
+.volume-slider {
+  position: relative;
+  margin-inline: 8px;
+  height: max(32px, 1.4em);
+}
+
+.volume-slider input {
+  position: absolute;
+  inset: 0 -8px;
+  width: calc(100% + 16px);
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.volume-slider::before,
+.volume-slider::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+
+.volume-slider::before {
+  width: 100%;
+  height: 4px;
+  transform: translateY(-50%);
+  background: linear-gradient(to right, var(--color-gold) var(--level), rgb(var(--color-wine-rgb) / 90%) var(--level));
+  box-shadow: 0 0 0 1px #d4ac76;
+}
+
+.volume-slider::after {
+  left: var(--level);
+  width: 10px;
+  height: 10px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: var(--color-gold-highlight);
+  box-shadow: 0 0 2px var(--color-wine);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.volume-slider:is(:hover, :focus-within, :active)::after {
+  background: var(--color-gold-light);
+  box-shadow: 0 0 7px #ffd478ab;
+}
+
+.volume-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.option-selector {
+  display: grid;
+  grid-template-columns: 2em 5.5em 2em;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.options .option-selector button {
+  position: relative;
+  font-size: 1.6em;
+  line-height: 1;
+  min-height: max(32px, 1em);
+  color: transparent;
+  text-shadow: none;
+}
+
+.option-selector button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0.44em;
+  height: 0.52em;
+  background: var(--color-gold);
+  clip-path: polygon(0 50%, 95% 0, 66% 42%, 100% 50%, 66% 58%, 95% 100%);
+  transition: background-color 0.2s ease;
+}
+
+.option-selector button:last-child::before {
+  transform: rotate(180deg);
+}
+
+.options .option-selector button:is(:hover, :focus-visible) {
+  filter: drop-shadow(0 0 3px #ffd47880);
+}
+
+.option-selector button:is(:hover, :focus-visible)::before {
+  background: var(--color-gold-highlight);
+}
+
+.option-selector button:active::before {
+  background: var(--color-gold);
+}
+
+.options .restore-defaults {
+  color: #e3cfb6;
+  font-weight: 600;
+  justify-self: center;
+  text-align: center;
+}
+
+@media (max-width: 36rem) {
+  .option-row {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .option-row + .option-row {
+    margin-top: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .volume-slider::after {
+    transition: none;
+  }
+}

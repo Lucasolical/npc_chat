@@ -1,0 +1,154 @@
+.village {
+  --village-shadow: 0 1px 2px var(--color-wine), 0 2px 6px var(--color-wine), 0 0 12px var(--color-wine);
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, var(--color-wine), var(--color-wine-darkest) 78%);
+  user-select: none;
+  outline: none;
+}
+
+.village-map {
+  position: relative;
+  width: min(100%, 100dvh * 16 / 9);
+  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  isolation: isolate;
+  box-shadow: 0 0 4rem rgb(var(--color-wine-rgb) / 50%);
+}
+
+.village-map img,
+.village-locations {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.village-map img {
+  z-index: -1;
+}
+
+.village-pending {
+  opacity: 0;
+}
+
+.village-crossfade {
+  animation: menu-fade-in 0s ease-in-out;
+}
+
+.village-visits,
+.location-name,
+.location-star {
+  position: absolute;
+  pointer-events: none;
+  white-space: nowrap;
+  color: var(--color-ivory);
+  text-shadow: var(--village-shadow);
+}
+
+.village-visits {
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  bottom: 3%;
+  font: 700 clamp(1rem, 1.75cqw, 1.625rem)/1.1 var(--font-text);
+}
+
+.visit-embers {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.55em;
+  margin-top: 0.25em;
+  color: var(--color-gold-highlight);
+  filter: drop-shadow(0 1px 2px var(--color-wine)) drop-shadow(0 0 4px var(--color-wine));
+}
+
+.visit-embers svg {
+  height: 1.18em;
+}
+
+.visit-embers::before,
+.visit-embers::after {
+  content: '';
+  width: 2.5em;
+  height: 0.32em;
+  background: var(--color-gold-aged);
+  clip-path: polygon(0 50%, 86% 38%, 93% 0, 100% 50%, 93% 100%, 86% 62%);
+}
+
+.visit-embers::after {
+  transform: scaleX(-1);
+}
+
+.location > path {
+  cursor: pointer;
+  fill: transparent;
+  pointer-events: fill;
+  outline: none;
+}
+
+.location-light {
+  pointer-events: none;
+  fill: var(--color-gold-light);
+  opacity: 0;
+}
+
+.location.highlighted .location-light {
+  opacity: 0.17;
+}
+
+.location-star {
+  width: clamp(0.625rem, 1.55cqw, 1.5rem);
+  filter: drop-shadow(0 1px 1px var(--color-wine)) drop-shadow(0 0 2px var(--color-wine));
+  opacity: 0;
+  fill: var(--color-gold-light);
+  transform: translate(-50%, -50%) scale(1.18);
+}
+
+.location-name {
+  left: clamp(4rem, var(--label-x), 100% - 4rem);
+  transform: translate(-50%, -50%);
+  font: 700 clamp(1rem, 2cqw, 1.875rem)/1.1 var(--font-text);
+  opacity: 0;
+}
+
+.location-star.highlighted,
+.location-name.highlighted {
+  opacity: 1;
+}
+
+.village-map:has(.location.highlighted > path:focus-visible) .location-name.highlighted {
+  text-decoration: underline var(--color-gold-light) 2px;
+  text-underline-offset: 0.16em;
+}
+
+@media (orientation: portrait) {
+  .village-visits {
+    bottom: auto;
+    top: calc(100% + 2dvh);
+    font-size: min(5vw, 1.375rem, 5dvh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .village-crossfade {
+    animation-duration: 1.5s;
+  }
+
+  .village-entry {
+    animation: menu-fade-in 700ms ease-in-out;
+  }
+
+  .location-star,
+  .location-light,
+  .location-name {
+    transition: opacity 240ms ease;
+  }
+
+  .village-map:has(.highlighted) .location:not(.highlighted) .location-light,
+  .village-map:has(.highlighted) :is(.location-star, .location-name):not(.highlighted) {
+    transition: none;
+  }
+}

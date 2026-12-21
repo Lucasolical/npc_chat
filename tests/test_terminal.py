@@ -60,6 +60,10 @@ def test_partida_ate_anoitecer(monkeypatch, capsys):
     monkeypatch.setattr(main, "criar_npc", lambda npc, *_: agentes[npc.id])
     monkeypatch.setattr(main, "cadeia_analise", lambda _: analisar)
 
+    narrador = Mock()
+    narrador.stream.return_value = [AIMessageChunk(content="O dragão chega.")]
+    monkeypatch.setattr(main, "cadeia_final", lambda _: narrador)
+
     def comandos():
         assert e.local_atual is None
         yield "/status"
@@ -70,6 +74,7 @@ def test_partida_ate_anoitecer(monkeypatch, capsys):
         yield "/npc bruno"
         assert e.local_atual == "bruno"
         yield "/npc lyra"
+        assert "RECUSADO" in capsys.readouterr().out
         assert e.local_atual == "bruno"
         yield "Olá"
         assert "Bem-vindo" in capsys.readouterr().out
@@ -85,21 +90,19 @@ def test_partida_ate_anoitecer(monkeypatch, capsys):
         yield "/npc aldric"
         yield "/deixar"
         yield "s"
-        assert e.anoiteceu()
-        assert capsys.readouterr().out.lower().count("dragão") == 1
-        yield "Ainda está aí?"
-        yield "/status"
-        yield "/sair"
+        pytest.fail("O terminal pediu outro comando depois do final")
 
-    entrada = Mock(side_effect=comandos())
-    monkeypatch.setattr("builtins.input", entrada)
+    monkeypatch.setattr("builtins.input", Mock(side_effect=comandos()))
     main.main()
 
-    assert next(entrada.side_effect, None) is None
+    assert e.anoiteceu()
     saida = capsys.readouterr().out
-    assert "RECUSADO" in saida
     assert "20:00" in saida
-    assert "dragão" not in saida.lower()
+    assert "A NOITE CHEGOU: Sem Preparo" in saida
+    assert saida.count("O dragão chega.") == 1
+    assert ">>> DERROTA!" in saida
+    narrador.stream.assert_called_once()
+    assert narrador.stream.call_args.args[0]["historico"] == e.formatar_historico()
     assert e.locais_visitados == ["bruno", "lyra", "aldric"]
     analisar.invoke.assert_called_once_with({"fala": "Olá"})
     agentes["bruno"].stream.assert_called_once()

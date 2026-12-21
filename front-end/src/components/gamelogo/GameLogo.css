@@ -1,0 +1,24 @@
+.game-title {
+  margin: 0;
+  white-space: nowrap;
+  text-align: center;
+  font: 400 1em/1 var(--font-title);
+  letter-spacing: 0.045em;
+  color: var(--color-ivory-title);
+  filter: drop-shadow(0 1px 1px #321018) drop-shadow(0 3px 5px #321018);
+}
+
+.game-title span {
+  display: block;
+  font-size: 2.9em;
+  letter-spacing: -0.025em;
+  background: linear-gradient(#fff0d5 25%, #e1bd89 95%);
+  background-clip: text;
+  color: transparent;
+}
+
+.game-title svg {
+  display: block;
+  width: 100%;
+  color: var(--color-gold-aged);
+}

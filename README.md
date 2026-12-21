@@ -1,10 +1,99 @@
 # RPG de NPCs com LangChain
 
-## Rodar (Python 3.10+)
-    pip install -r requirements.txt
-    cp .env.example .env     # preencha modelo e chave
-    python main.py
-    python -m pytest         # regras do jogo, sem gastar API
+## Como executar o jogo
+
+Use Python 3.10 ou superior. Na raiz do repositório, prepare um ambiente virtual.
+Os comandos de ativação abaixo são para Linux e macOS.
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp -n .env.example .env
+```
+
+Preencha `MODELO` com o provedor e o identificador completo de um modelo com suporte
+a ferramentas. Para Google GenAI, complete o valor após `google_genai:` e defina
+`GOOGLE_API_KEY` no `.env` da raiz. Mantenha as credenciais apenas no servidor.
+As conversas reais usam a cota do provedor.
+
+### Terminal
+
+Execute `python main.py` na raiz com o ambiente ativo. O terminal funciona
+independentemente dos servidores da interface gráfica.
+
+### Navegador
+
+No primeiro terminal, na raiz com o ambiente ativo, execute
+
+```sh
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Em outro terminal, na raiz, execute
+
+```sh
+cd front-end
+npm ci
+npm run dev
+```
+
+Abra o endereço informado pelo Vite. Veja os [pré-requisitos e controles do front-end](front-end/README.md).
+O Vite encaminha as chamadas de `/api` ao servidor local. Use apenas um processo
+Uvicorn. A API é para desenvolvimento local, sem autenticação ou banco de dados.
+
+### API e sessões
+
+`api.py` adapta as operações de `Estado` e `conversar()` para HTTP.
+`rpg/sessoes.py` mantém estado, agentes e memória separados para cada partida.
+Ao voltar ao menu, o navegador solicita a exclusão da sessão. Recarregar a página
+perde o acesso à partida. Sessões inativas expiram após uma hora e são removidas
+no próximo acesso ao registro. Reiniciar o servidor apaga as partidas.
+
+| Método | Caminho | Operação |
+| --- | --- | --- |
+| POST | `/api/games` | Criar partida e receber o estado com `gameId`. |
+| GET | `/api/games/{gameId}` | Consultar o estado. |
+| POST | `/api/games/{gameId}/visits` | Iniciar visita com `{"npcId":"bruno"}`. |
+| POST | `/api/games/{gameId}/messages` | Enviar `{"text":"..."}` ao NPC ativo. |
+| POST | `/api/games/{gameId}/visits/end` | Confirmar o encerramento da visita. |
+| POST | `/api/games/{gameId}/ending` | Transmitir a narrativa final ou recuperar o desfecho já armazenado. |
+| DELETE | `/api/games/{gameId}` | Descartar a partida. |
+
+As respostas de conversa usam NDJSON. Cada linha contém um evento `chunk` com
+texto, `done` com o estado atualizado ou `error` em caso de interrupção. O servidor
+mantém a partida ocupada durante o turno, inclusive se o navegador desconectar.
+Uma ação pode já ter alterado o estado quando a comunicação falha. Consulte o
+estado novamente antes de decidir se deve repetir o pedido.
+
+### Desfechos
+
+Ao confirmar a terceira saída, a API chama `Estado.resolver_final()` e guarda
+o desfecho na sessão. O campo `ending` do estado passa de `null` para um objeto
+com o título (`title`), o motivo (`description`), o resultado (`victory`) e a
+narrativa (`narrative`, inicialmente nula). As regras e a precedência dos cinco
+finais estão em `rpg/estado.py`. O terminal usa a mesma resolução e encerra
+a partida depois de apresentar o resultado.
+
+O primeiro POST em `/ending` após o anoitecimento executa `cadeia_final()` com
+o modelo da partida, resultado, motivo, inventário, locais visitados, missões e
+o histórico de conversas produzido por `Estado.formatar_historico()`. O narrador
+não recebe ferramentas de compra. A API bloqueia novas visitas e conversas.
+Solicitações antecipadas ou concorrentes retornam HTTP 409.
+
+O fluxo NDJSON envia eventos `chunk` e termina com `done`, cujo estado contém
+a narrativa definitiva. Se a IA falhar, não enviar texto ou ultrapassar 30 segundos,
+um evento `fallback` indica que a descrição oficial substitui todo o texto parcial.
+A geração independe da conexão do leitor. Repetir o POST depois da conclusão
+retorna apenas `done` com o estado salvo, sem chamar o modelo novamente.
+O cache dura enquanto a sessão existir.
+
+### Testes
+
+Execute `python -m pytest` na raiz com o ambiente virtual ativo. Os testes usam
+agentes simulados e dispensam chaves e chamadas ao provedor. Caso um plugin
+externo do pytest interfira na coleta, execute
+`PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest`.
 
 ## Visitas no terminal
 São até **3 visitas por partida**, sem retorno ao mesmo estabelecimento. Só dá para conversar com o NPC da visita ativa. Conversar não consome tempo.
@@ -62,7 +151,8 @@ Diferencial: confiança (gentileza, compra, missão; máximo 1 ponto por fonte) 
 
 - `tests/test_visitas.py` — regras de visita e progressão do tempo
 - `tests/test_conversa.py` — permissões, confiança, avisos, streaming e identificador de memória
-- `tests/test_terminal.py` — confirmação e cancelamento da saída e partida até a noite
+- `tests/test_terminal.py` — confirmação e cancelamento da saída e partida até o resultado oficial
+- `tests/test_api.py` — sessões, streaming, cinco finais, concorrência e falhas do narrador
 
 ## Guia de defesa
 | Decisão | Por quê | Alternativa |

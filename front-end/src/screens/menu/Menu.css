@@ -1,0 +1,131 @@
+.main-menu {
+  position: absolute;
+  isolation: isolate;
+  left: 11.25vw;
+  top: 44.5vh;
+  display: flex;
+  flex-direction: column;
+  gap: 3.25vh;
+  align-items: flex-start;
+  color: #fff;
+}
+
+.main-menu::before,
+.main-menu::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.main-menu::before {
+  background: url('../../assets/opening_no_index.png') center / cover no-repeat;
+}
+
+.main-menu::after {
+  background: linear-gradient(
+    to right,
+    rgb(var(--color-wine-rgb) / 60%) 0%,
+    rgb(var(--color-wine-rgb) / 45%) 15%,
+    rgb(var(--color-wine-rgb) / 20%) 30%,
+    rgb(var(--color-wine-rgb) / 0%) 45%
+  );
+}
+
+.main-menu .game-title {
+  position: absolute;
+  bottom: calc(100% + 8vh);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: min(5.8vh, 8.5vw);
+}
+
+.main-menu > button,
+.menu-button {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+
+.main-menu > button {
+  transform: translateY(-50%);
+  transform-origin: left center;
+  font: 700 min(5vh, 12vw)/6vh var(--font-text);
+  color: var(--color-ivory);
+  text-shadow: 0 1px 2px var(--color-wine), 0 2px 6px var(--color-wine);
+  transition: transform 0.2s ease, color 0.2s ease, text-shadow 0.2s ease;
+}
+
+.main-menu > button:focus,
+.menu-button:hover {
+  outline: none;
+}
+
+.menu-ember {
+  pointer-events: none;
+  position: absolute;
+  right: calc(100% + 0.28em);
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.58em;
+  height: 0.85em;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.main-menu > button.selected {
+  color: var(--color-gold-highlight);
+  transform: translateY(-50%) scale(1.05);
+  text-shadow: 0 1px 2px var(--color-wine), 0 2px 7px var(--color-wine), 0 0 0.3em var(--color-gold-glow);
+}
+
+.selected .menu-ember {
+  pointer-events: all;
+  opacity: 1;
+}
+
+.main-menu > button:active {
+  color: var(--color-gold);
+}
+
+.menu-button {
+  color: #777777;
+}
+
+.menu-button:is(:focus-visible, :hover) {
+  color: #fff;
+}
+
+.back-button {
+  font-size: clamp(1.75rem, 5vh, 4rem);
+  line-height: 1.2;
+  position: absolute;
+  bottom: clamp(1rem, 3vh, 2rem);
+  left: clamp(1rem, 4vw, 4rem);
+}
+
+@keyframes menu-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Keep the backgrounds visible while the screen content fades in. */
+@media (prefers-reduced-motion: no-preference) {
+  .main-menu > *,
+  .menu-screen > *,
+  .goodbye > * {
+    animation: menu-fade-in 350ms ease-in-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-menu > button,
+  .main-menu .menu-ember {
+    transition: none;
+  }
+
+  .main-menu > button.selected {
+    transform: translateY(-50%);
+  }
+}
