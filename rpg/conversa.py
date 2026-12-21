@@ -34,4 +34,13 @@ def conversar(agentes, fala: str, npc_id: str | None, estado: Estado, analisar) 
     elif analise.categoria == "jogo" and analise.atitude == "hostil":
         estado.perder_confianca(npc_id, "hostilidade")
         estado.aviso = "O jogador foi hostil com você: reaja de acordo em personagem."
-    return falar(agente, fala, f"jogador:{npc_id}")
+    fluxo = falar(agente, fala, f"jogador:{npc_id}")
+    def _com_historico() -> Iterator[str]:
+        partes: list[str] = []
+        for pedaco in fluxo:
+            partes.append(pedaco)
+            yield pedaco
+        resposta_completa = "".join(partes).strip()
+        if resposta_completa:
+            estado.registrar_conversa(npc_id, fala, resposta_completa)
+    return _com_historico()
