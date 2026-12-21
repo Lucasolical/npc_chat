@@ -34,7 +34,7 @@ class Estado:
         return self.irritacao.get(npc_id, 0)
 
     def npc_irritado(self, npc_id: str) -> bool:
-        if  self.irritacao_de(npc_id) == LIMITE_IRRITACAO:
+        if  self.irritacao_de(npc_id) == LIMITE_IRRITACAO -1:
              self.encerrar_visita()
         return self.irritacao_de(npc_id) >= LIMITE_IRRITACAO
 

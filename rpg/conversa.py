@@ -37,6 +37,8 @@ def conversar(agentes, fala: str, npc_id: str | None, estado: Estado, analisar) 
         estado.ganhar_confianca(npc_id, "gentileza")
     elif analise.categoria == "jogo" and analise.atitude == "hostil":
         estado.perder_confianca(npc_id, "hostilidade")
+    if analise.atitude == "hostil" or analise.categoria == "manipulacao":
+        estado.irritar(npc_id)      
         estado.aviso = "O jogador foi hostil com você: reaja de acordo em personagem."
     fluxo = falar(agente, fala, f"jogador:{npc_id}")
     def _com_historico() -> Iterator[str]:
