@@ -59,6 +59,20 @@ O proxy do Vite encaminha `/api` para `http://127.0.0.1:8000`. Nunca coloque a c
 
 Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo. Voltar ao menu descarta a partida. Recarregar a página perde o progresso. As preferências locais são preservadas.
 
+## Ilustrações de Grimália
+
+O prólogo pré-carrega as três artes JPEG de 1344 × 756 em `src/assets/village/`.
+O mapa usa o campo `period` recebido da API, conforme `src/screens/village/villageImages.ts`.
+
+| Período da API | Apresentação |
+| --- | --- |
+| `manha` | `village_morning.jpg` |
+| `meio_dia` | `village_midday.jpg` |
+| `tarde` | `village_afternoon.jpg` |
+| `noite` | Tela de anoitecimento |
+
+Quando o servidor confirma o encerramento da visita e retorna um novo período diurno, a arte anterior permanece visível até a próxima carregar. A nova imagem aparece gradualmente em 1,5 segundo com `ease-in-out`. Com movimento reduzido, a troca é imediata. Cancelar a saída mantém a visita e o período atuais.
+
 ## Personagens de Grimália
 
 Em `src/screens/village/locations.ts`, cada local mantém seu próprio `id` e referencia um personagem por `npcId`. Esse identificador é a chave em `src/npcs.ts` e corresponde ao identificador em `rpg/npcs.py` da branch `develop`. O mapa exibe apenas o nome do local.

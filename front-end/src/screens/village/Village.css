@@ -18,7 +18,6 @@
 }
 
 .village-map img,
-.village-map::before,
 .village-locations {
   position: absolute;
   inset: 0;
@@ -30,13 +29,12 @@
   z-index: -1;
 }
 
-.village-map::before {
-  content: '';
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse, transparent 54%, rgb(var(--color-wine-rgb) / 14%) 100%),
-    linear-gradient(rgb(255 223 156 / 6%), transparent 65%);
-  box-shadow: inset 0 0 3cqw rgb(var(--color-wine-rgb) / 12%);
+.village-pending {
+  opacity: 0;
+}
+
+.village-crossfade {
+  animation: menu-fade-in 0s ease-in-out;
 }
 
 .village-visits,
@@ -135,7 +133,11 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .village-map {
+  .village-crossfade {
+    animation-duration: 1.5s;
+  }
+
+  .village-entry {
     animation: menu-fade-in 700ms ease-in-out;
   }
 

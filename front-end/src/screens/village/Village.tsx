@@ -2,19 +2,22 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent } from 'react'
 import type { GameState } from '../../services/gameApi'
 import Ember from '../../components/ember/Ember'
-import villageMorning from '../../assets/village/village_morning.jpg'
 import { locations, type LocationId, type VillageLocation } from './locations'
 import './Village.css'
 
 type VillageProps = {
   state: GameState
+  image: string
+  previousImage: string | null
   blocked: boolean
   onSelect: (location: VillageLocation) => void
 }
 
-function Village({ state, blocked, onSelect }: VillageProps) {
+function Village({ state, image, previousImage, blocked, onSelect }: VillageProps) {
   const village = useRef<HTMLElement>(null)
   const [active, setActive] = useState<LocationId | null>(null)
+  const [backdrop, setBackdrop] = useState(previousImage !== image ? previousImage : null)
+  const [loaded, setLoaded] = useState(false)
   const remaining = state.remainingVisits
   const visitLabel = remaining === 1 ? 'Visita restante' : 'Visitas restantes'
 
@@ -36,8 +39,17 @@ function Village({ state, blocked, onSelect }: VillageProps) {
       aria-label="Grimália"
       aria-describedby="village-instructions"
     >
-      <div className="village-map">
-        <img src={villageMorning} alt="" draggable={false} />
+      <div className={previousImage ? 'village-map' : 'village-map village-entry'}>
+        {backdrop && <img src={backdrop} alt="" draggable={false} />}
+        <img
+          src={image}
+          alt=""
+          draggable={false}
+          decoding="sync"
+          className={backdrop ? (loaded ? 'village-crossfade' : 'village-pending') : undefined}
+          onLoad={() => setLoaded(true)}
+          onAnimationEnd={() => setBackdrop(null)}
+        />
         <span id="village-instructions" hidden>
           Use Tab para explorar os locais, Enter ou Espaço para selecionar e Esc para voltar ao menu.
         </span>

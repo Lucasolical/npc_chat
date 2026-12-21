@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useState, type MouseEvent } from 'react'
 import { preload } from 'react-dom'
-import villageMorning from './assets/village/village_morning.jpg'
 import menuMusic from './assets/audio/music/winds-of-valor.ogg'
 import menuClick from './assets/audio/sfx/menu-click.wav'
 import GameStatus from './components/gamestatus/GameStatus'
@@ -16,7 +15,8 @@ import Menu, { type MenuAction } from './screens/menu/Menu'
 import Options from './screens/options/Options'
 import Prologue from './screens/prologue/Prologue'
 import Village from './screens/village/Village'
-import { locations, type VillageLocation } from './screens/village/locations'
+import { locations } from './screens/village/locations'
+import { villageImages } from './screens/village/villageImages'
 
 const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
 const menuClickVolumeMultiplier = 0.65
@@ -26,6 +26,7 @@ type Screen = 'main' | MenuAction | 'game'
 function App() {
   const [screen, setScreen] = useState<Screen>('main')
   const game = useGame()
+  const [previousImage, setPreviousImage] = useState<string | null>(null)
   const [lastAction, setLastAction] = useState<MenuAction>('prologue')
   const [settings, setSettings] = useState(loadSettings)
   const [storageError, setStorageError] = useState(false)
@@ -51,6 +52,7 @@ function App() {
 
   function returnToMenu() {
     game.leave()
+    setPreviousImage(null)
     setScreen('main')
   }
 
@@ -86,11 +88,6 @@ function App() {
     setScreen(action)
   }
 
-  function openEncounter(location: VillageLocation) {
-    void playClick()
-    void game.visit(location.npcId)
-  }
-
   function renderScreen() {
     switch (screen) {
       case 'main':
@@ -108,7 +105,7 @@ function App() {
           />
         )
       case 'prologue':
-        preload(villageMorning, { as: 'image' })
+        for (const image of Object.values(villageImages)) preload(image, { as: 'image' })
         return (
           <Prologue
             textSpeed={settings.textSpeed}
@@ -122,7 +119,10 @@ function App() {
       case 'game': {
         const state = game.state
         if (!state) return null
-        if (state.nightfall) return <Nightfall onBack={returnToMenu} onClickCapture={handleClickCapture} />
+        if (state.nightfall || state.period === 'noite') {
+          return <Nightfall onBack={returnToMenu} onClickCapture={handleClickCapture} />
+        }
+        const image = villageImages[state.period]
         const location = locations.find(place => place.npcId === state.activeNpcId)
         return (
           <div onClickCapture={handleClickCapture}>
@@ -130,9 +130,16 @@ function App() {
               <Encounter location={location} game={game} />
             ) : (
               <Village
+                key={state.period}
                 state={state}
+                image={image}
+                previousImage={previousImage}
                 blocked={game.busy || game.needsSync}
-                onSelect={openEncounter}
+                onSelect={place => {
+                  setPreviousImage(image)
+                  void playClick()
+                  void game.visit(place.npcId)
+                }}
               />
             )}
             <GameStatus game={game} state={state} onBack={returnToMenu} />
