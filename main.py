@@ -46,6 +46,12 @@ def deixar(estado: Estado):
         mostrar_tempo(visitas)
         if visitas["noite"]:
             print("A noite chegou. O dragão se aproxima!")
+            desfecho = estado.resolver_final()
+            print(f"\n=== FIM DE JOGO: {desfecho['titulo']} ===")
+            print(desfecho["descricao"])
+            print("VITÓRIA!" if desfecho["vitoria"] else "DERROTA!")
+            return True
+        return False
 
 
 # Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
@@ -77,7 +83,8 @@ def main():
         elif fala == "/npc" or fala.startswith("/npc "):
             print(estado.iniciar_visita(fala.removeprefix("/npc").strip().lower()))
         elif fala == "/deixar":
-            deixar(estado)
+            if deixar(estado):
+                break
         elif fala.startswith("/"):
             print("Comando desconhecido.")
         else:

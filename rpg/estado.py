@@ -139,3 +139,53 @@ class Estado:
             self.ganhar_confianca(npc.id, "missao")
             self.eventos.append(f"O jogador aceitou '{m['titulo']}' de {npc.nome}.")
             return "OK: missão aceita."
+
+    def resolver_final(self) -> dict[str, str | bool]:
+        inv = self.inventario
+        tem_pedra = inv.get("pedra brilhante", 0) >=1
+
+        if inv.get("espada velha", 0) >=1 and tem_pedra:
+            return{
+                "vitoria": True,
+                "titulo": "A Espada Lendaria",
+                "descricao": ("A pedra brilhante se funde à espada velha, revelando uma "
+                "lâmina lendária há muito perdida. Você abate o dragão!"
+                ),
+            }
+        elif inv.get("flauta antiga", 0) >= 1 and tem_pedra:
+            return {
+                "vitoria": True,
+                "titulo": "O Exército de Sombras",
+                "descricao": (
+                    "A pedra brilhante desperta uma aura negra na flauta antiga. "
+                    "Ao tocar, um exército de sombras surge e subjuga o dragão!"
+                ),
+            }
+        elif inv.get("cerveja",0) >= 5:
+            return{
+                "vitoria": False,
+                "titulo": "Ressaca Fatal",
+                "descricao": (
+                    "Você enfrenta o dragão completamente bêbado após 5 cervejas, "
+                    "tropeça na própria capa e perde bizarramente. O dragão destrói tudo."
+                ),
+            }
+        elif inv.get("espada", 0) >= 1:
+            return {
+                "vitoria": False,
+                "titulo": "espada fragil",
+                "descricao": (
+                    "você enfrenta o dragão com muita raça e furia, "
+                    "mas sua espada não resiste a carapaça dura do dragão e quebra"
+                    "só sobra as mãos nuas contra um grande dragão e te leva a derrota"
+                )
+            }
+        return {
+            "vitoria": False,
+            "titulo": "Sem Preparo",
+            "descricao": (
+                "Você chega à batalha final sem um artefato capaz de deter "
+                "o dragão. A vila sucumbe às chamas."
+            ),
+        }
+        
