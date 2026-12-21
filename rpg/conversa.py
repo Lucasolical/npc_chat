@@ -33,10 +33,8 @@ def conversar(agentes, fala: str, npc_id: str | None, estado: Estado, analisar) 
     agente = agentes[npc_id]
     analise = analisar.invoke({"fala": fala})
     estado.aviso = AVISOS.get(analise.categoria, "")
-    if analise.categoria == "jogo" and analise.atitude == "gentil":
-        estado.ganhar_confianca(npc_id, "gentileza")
-        estado.acalmar(npc_id)
-    elif analise.atitude == "hostil" or analise.categoria == "manipulacao":
+    
+    if analise.atitude == "hostil" or analise.categoria == "manipulacao":
         estado.irritar(npc_id)
         if analise.atitude == "hostil":
             estado.perder_confianca(npc_id, "hostilidade")

@@ -42,15 +42,7 @@ class Estado:
             total = self.irritacao.get(npc_id, 0) + pontos
             self.irritacao[npc_id] = total
             return total
-
-    def acalmar(self, npc_id: str, pontos: int = 1) -> int:
-        with self.trava:
-            atual = self.irritacao.get(npc_id, 0)
-            if atual >= LIMITE_IRRITACAO:
-                return atual
-            total = max(0, atual - pontos)
-            self.irritacao[npc_id] = total
-            return total
+            
 
     def iniciar_visita(self, npc_id: str) -> str:
         with self.trava:
