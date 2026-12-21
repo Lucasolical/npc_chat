@@ -65,11 +65,12 @@ const speedFactors: Record<TextSpeed, number> = { Lenta: 1.25, Normal: 1, Rápid
 type PrologueProps = {
   textSpeed: TextSpeed
   onClickCapture: MouseEventHandler<HTMLDivElement>
-  onContinue?: () => void
+  onContinue: () => void
 }
 
 function Prologue({ textSpeed, onClickCapture, onContinue }: PrologueProps) {
   const region = useRef<HTMLDivElement>(null)
+  const [buttonReady, setButtonReady] = useState(false)
   const [index, setIndex] = useState(0)
   const [exitDuration, setExitDuration] = useState(0)
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia(motionQuery).matches)
@@ -88,6 +89,7 @@ function Prologue({ textSpeed, onClickCapture, onContinue }: PrologueProps) {
     const motion = window.matchMedia(motionQuery)
     function updateMotion() {
       setReducedMotion(motion.matches)
+      setButtonReady(false)
       setExitDuration(0)
     }
     motion.addEventListener('change', updateMotion)
@@ -167,7 +169,8 @@ function Prologue({ textSpeed, onClickCapture, onContinue }: PrologueProps) {
             <button
               type="button"
               className="menu-button"
-              disabled={!onContinue}
+              disabled={!reducedMotion && !buttonReady}
+              onAnimationEnd={() => setButtonReady(true)}
               onClick={onContinue}
               style={{ animationDelay: `${1700 * factor}ms`, animationDuration: `${800 * factor}ms` }}
             >

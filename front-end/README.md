@@ -27,8 +27,8 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/main.tsx` e `src/App.tsx` | Iniciar o React, carregar os estilos globais e renderizar o menu. |
-| `src/screens/` | Reunir os componentes e estilos de cada tela. `menu/Menu.tsx` controla a navegação, as preferências e a seleção da trilha. |
+| `src/main.tsx` e `src/App.tsx` | Iniciar o React e carregar os estilos globais. O App coordena as telas, as preferências e o áudio. |
+| `src/screens/` | Reunir os componentes e estilos de cada tela. `menu/Menu.tsx` controla a seleção e o foco no menu principal. Os contornos e as posições dos nomes no mapa ficam em `village/locations.ts`. |
 | `src/components/` | Compartilhar o logotipo, o símbolo da brasa e a estrutura de Opções e Créditos. |
 | `src/assets/` | Armazenar imagens, fontes, licenças das fontes e arquivos de áudio. |
 | `src/hooks/` | Controlar a reprodução de músicas e efeitos sonoros. |
@@ -40,14 +40,15 @@ Abra o endereço exibido pelo Vite no terminal. As telas atuais funcionam sem in
 
 - **Menu principal** — navegação com mouse, setas para cima e para baixo ou Tab. Enter e Espaço ativam o botão em foco.
 - **Opções** — controle dos volumes, tela cheia, velocidade do texto e restauração dos valores padrão.
-- **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. O botão Começar permanece desabilitado. A vila ainda não é jogável.
+- **Introdução** — Jogar abre seis momentos narrativos. O avanço é automático ou manual por clique, toque, Enter ou Espaço. Com movimento reduzido, cada momento aparece sem animação e aguarda o jogador. Ao final, Começar abre o mapa de Grimália.
+- **Grimália** — selecione a Estalagem, o Quartel, a Praça, a Loja de poções ou o Mercado com clique ou toque. Pelo teclado, use Tab ou Shift + Tab para explorar e Enter ou Espaço para selecionar. Os interiores ainda não estão disponíveis. A seleção não registra visitas nem consome tempo.
 - **Créditos e despedida** — a tela de créditos identifica a equipe e os recursos sonoros. Sair do jogo interrompe a música e tenta fechar a aba. Se o navegador impedir o fechamento, aparece a despedida.
 
-Em Opções, Créditos e na introdução, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo.
+Em Opções, nos Créditos, na introdução e na vila, Esc retorna ao menu e restaura o foco. Em tela cheia, o primeiro Esc sai desse modo.
 
 ## Áudio e preferências
 
-O navegador pode exigir uma interação para iniciar a música. Winds of Valor acompanha o menu, as opções e os créditos. Quando a faixa local está disponível, a introdução começa com Throne of Storms desde o início. As trocas de música usam 600 ms de redução gradual do volume e 900 ms de entrada da nova faixa. Avançar na narrativa mantém a reprodução.
+O navegador pode exigir uma interação para iniciar a música. Winds of Valor acompanha o menu, as opções e os créditos. Quando a faixa local está disponível, a introdução começa com Throne of Storms desde o início. As trocas de música usam 600 ms de redução gradual do volume e 900 ms de entrada da nova faixa. Avançar na narrativa e entrar em Grimália mantém a mesma música em reprodução.
 
 As preferências ficam no `localStorage` do navegador, na chave `npc-chat.options`. Os padrões são 80% de volume geral, 60% de música, 80% de efeitos e velocidade Normal. As outras velocidades são Lenta e Rápida. Ao carregar, cada valor inválido ou ausente recebe o padrão correspondente.
 
@@ -71,7 +72,7 @@ Segundo o resumo da licença do autor fornecido à equipe, as duas faixas podem 
 
 ### Música da introdução em desenvolvimento
 
-Para testar com uma cópia local autorizada, coloque `throne-of-storms.ogg` em `src/assets/audio/music/` antes de iniciar `npm run dev`. Reinicie o servidor se adicionar ou retirar o arquivo. O caminho está no `.gitignore` e a faixa fica fora do build de produção. Sem o arquivo local ou no build de produção, Winds of Valor continua tocando durante a introdução.
+Para testar com uma cópia local autorizada, coloque `throne-of-storms.ogg` em `src/assets/audio/music/` antes de iniciar `npm run dev`. Reinicie o servidor se adicionar ou retirar o arquivo. O caminho está no `.gitignore` e a faixa fica fora do build de produção. Sem o arquivo local ou no build de produção, Winds of Valor continua tocando durante a introdução e na vila.
 
 ## Créditos
 

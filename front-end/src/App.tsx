@@ -1,11 +1,108 @@
-import Menu from './screens/menu/Menu'
+import { useEffect, useState, type MouseEvent } from 'react'
+import { preload } from 'react-dom'
+import villageMorning from './assets/village/village_morning.jpg'
+import menuMusic from './assets/audio/music/winds-of-valor.ogg'
+import menuClick from './assets/audio/sfx/menu-click.wav'
+import { useMusic } from './hooks/useMusic'
+import { useSoundEffect } from './hooks/useSoundEffect'
+import { loadSettings, saveSettings, type Settings } from './settings'
+import Credits from './screens/credits/Credits'
+import Goodbye from './screens/goodbye/Goodbye'
+import Menu, { type MenuAction } from './screens/menu/Menu'
+import Options from './screens/options/Options'
+import Prologue from './screens/prologue/Prologue'
+import Village from './screens/village/Village'
+
+const prologueMusic: string | null = import.meta.env.PROLOGUE_MUSIC
+const menuClickVolumeMultiplier = 0.65
+
+type Screen = 'main' | MenuAction | 'village'
 
 function App() {
-  return (
-    <main>
-      <Menu />
-    </main>
-  )
+  const [screen, setScreen] = useState<Screen>('main')
+  const [lastAction, setLastAction] = useState<MenuAction>('prologue')
+  const [settings, setSettings] = useState(loadSettings)
+  const [storageError, setStorageError] = useState(false)
+  const musicVolume = (settings.master / 100) * (settings.music / 100)
+  const effectsVolume = (settings.master / 100) * (settings.effects / 100)
+  const storyScreen = screen === 'prologue' || screen === 'village'
+  const currentMusic = storyScreen && prologueMusic ? prologueMusic : menuMusic
+  const { stopMusic } = useMusic(currentMusic, musicVolume)
+  const playClick = useSoundEffect(menuClick, effectsVolume * menuClickVolumeMultiplier)
+
+  function handleClickCapture(event: MouseEvent<HTMLDivElement>) {
+    if (!(event.target instanceof Element)) return
+    const button = event.target.closest('button')
+    if (!button || button.matches(':disabled, [aria-disabled="true"]')) return
+
+    void playClick()
+  }
+
+  function updateSettings(next: Settings) {
+    setSettings(next)
+    setStorageError(!saveSettings(next))
+  }
+
+  useEffect(() => {
+    if (screen === 'main' || screen === 'goodbye') return
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
+      // Some browsers deliver Escape to the page while still in fullscreen.
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(error => console.warn('Unable to exit fullscreen', error))
+        return
+      }
+      setScreen('main')
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [screen])
+
+  function openScreen(action: MenuAction) {
+    if (action === 'goodbye') {
+      stopMusic()
+      window.close()
+      if (window.closed) return
+    }
+    setLastAction(action)
+    setScreen(action)
+  }
+
+  function renderScreen() {
+    switch (screen) {
+      case 'main':
+        return <Menu initialAction={lastAction} onOpen={openScreen} onClickCapture={handleClickCapture} />
+      case 'credits':
+        return <Credits onClickCapture={handleClickCapture} onBack={() => setScreen('main')} />
+      case 'options':
+        return (
+          <Options
+            onClickCapture={handleClickCapture}
+            settings={settings}
+            onSettingsChange={updateSettings}
+            storageError={storageError}
+            onBack={() => setScreen('main')}
+          />
+        )
+      case 'prologue':
+        preload(villageMorning, { as: 'image' })
+        return (
+          <Prologue
+            textSpeed={settings.textSpeed}
+            onClickCapture={handleClickCapture}
+            onContinue={() => setScreen('village')}
+          />
+        )
+      case 'village':
+        return <Village onSelect={() => void playClick()} />
+      case 'goodbye':
+        return <Goodbye />
+    }
+  }
+
+  return <main>{renderScreen()}</main>
 }
 
 export default App
