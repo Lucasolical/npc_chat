@@ -63,3 +63,28 @@ def cadeia_missao(modelo):
     prompt = ChatPromptTemplate.from_template(
         "Crie uma missão de RPG em português dada por {nome} ({papel}) sobre: {gancho}.")
     return (prompt | modelo.with_structured_output(Missao)).with_retry(stop_after_attempt=3)
+
+def cadeia_final(modelo):
+    prompt = ChatPromptTemplate.from_messages([
+        (
+            "system",
+            "Você é o narrador de um RPG medieval em Grimália. "
+            "A noite caiu e o dragão atacou a vila.\n"
+            "REGRAS:\n"
+            "- O resultado já foi decidido pelo sistema: {resultado_texto} "
+            "(NUNCA mude se o jogador venceu ou perdeu).\n"
+            "- Motivo oficial do desfecho: {motivo}\n"
+            "- Narre a cena final em português (2 a 3 parágrafos), conectando:\n"
+            "  1) Os itens no inventário do jogador: {inventario}\n"
+            "  2) Os NPCs visitados e o conteúdo real das conversas da run.\n"
+            "- Se o jogador foi gentil, hostil, prometeu ajuda, aceitou missões ou "
+            "disse algo marcante a um NPC, faça isso ecoar na batalha final."
+        ),
+        (
+            "human",
+            "Locais visitados: {visitados}\n"
+            "Missões registradas: {missoes}\n\n"
+            "Histórico completo das conversas:\n{historico}"
+        )
+    ])
+    return prompt | modelo
