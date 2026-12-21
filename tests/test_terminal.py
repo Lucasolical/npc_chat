@@ -5,7 +5,7 @@ from langchain_core.messages import AIMessageChunk
 
 import main
 from rpg.cadeias import Analise
-from rpg.estado import Estado
+from rpg.estado import LIMITE_IRRITACAO, Estado
 from rpg.npcs import NPCS
 
 
@@ -105,3 +105,14 @@ def test_partida_ate_anoitecer(monkeypatch, capsys):
     agentes["bruno"].stream.assert_called_once()
     agentes["lyra"].stream.assert_not_called()
     agentes["aldric"].stream.assert_not_called()
+
+
+def test_mostrar_status_exibe_irritacao_na_visita(capsys):
+    e = Estado()
+    e.iniciar_visita("bruno")
+    e.irritar("bruno", 2)
+
+    main.mostrar_status(e)
+
+    saida = capsys.readouterr().out
+    assert f"Irritação: 2/{LIMITE_IRRITACAO}" in saida

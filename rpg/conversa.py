@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 from .agente import falar
 from .estado import Estado
+from .npcs import NPCS
 
 AVISOS = {
     "fora_do_mundo": "A última fala é sobre algo que não existe no seu mundo: estranhe.",
@@ -25,6 +26,9 @@ def conversar(agentes, fala: str, npc_id: str | None, estado: Estado, analisar) 
     fala = fala.strip()
     if not 1 <= len(fala) <= 600:
         raise ConversaRecusada("Diga algo entre 1 e 600 caracteres.")
+
+    if estado.npc_irritado(npc_id):
+        return iter([NPCS[npc_id].expulsao])
 
     agente = agentes[npc_id]
     analise = analisar.invoke({"fala": fala})
