@@ -26,6 +26,7 @@ class Estado:
     trava: Lock = field(default_factory=Lock, repr=False)      # tools podem rodar em paralelo
     local_atual: str | None = None
     locais_visitados: list[str] = field(default_factory=list)
+    historico: list[dict[str, str]] = field(default_factory=list)
 
     def iniciar_visita(self, npc_id: str) -> str:
         with self.trava:
@@ -139,6 +140,26 @@ class Estado:
             self.ganhar_confianca(npc.id, "missao")
             self.eventos.append(f"O jogador aceitou '{m['titulo']}' de {npc.nome}.")
             return "OK: missão aceita."
+
+    def registrar_conversa(self, npc_id: str, fala: str, resposta: str)-> None:
+        with self.trava:
+            self.historico.append({
+                "npc_id": npc_id,
+                "npc_nome": NPCS[npc_id].nome,
+                "fala": fala,
+                "resposta": resposta,
+            })
+
+    def formatar_historico(self) -> str:
+        if not self.historico:
+            return "o jogador não conversou com ninguem antes do ataque."
+        linhas = []
+        for turno in self.historico:
+            linhas.append(
+                f"[{turno['npc_nome']}] jogador: {turno['fala']}\n"
+                f"[{turno['npc_nome']}] {turno['npc_nome']}: {turno['resposta']}"
+            )
+        return "\n".join(linhas)
 
     def resolver_final(self) -> dict[str, str | bool]:
         inv = self.inventario

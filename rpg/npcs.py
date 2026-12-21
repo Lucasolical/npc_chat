@@ -17,7 +17,7 @@ NPCS = {n.id: n for n in (
     NPC("lyra", "Lyra", "mercadora", "simpática, esperta, adora pechinchar",
         "lucrar sem perder clientes", "uma caravana sumiu na estrada norte",
         {"pocao": 25, "corda": 8, "tocha": 2, "espada": 30}),
-    NPC("aldric", "Aldric", "guarda do portão", "formal, rígido, não conta nada a fosrasteiros que não confie",
+    NPC("aldric", "Aldric", "guarda do portão", "formal, rígido",
         "proteger a cidade", "o mago seria capaz de derrotar o dragão se tivesse ajuda",
         {"espada velha": 0}),
     NPC("silas", "Silas", "bardo", "simpático, esperto, gosta de falar",

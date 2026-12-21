@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 from langchain.chat_models import init_chat_model
 from langgraph.checkpoint.memory import InMemorySaver
 from rpg.agente import criar_npc
-from rpg.cadeias import cadeia_analise
+from rpg.cadeias import cadeia_analise, cadeia_final
 from rpg.conversa import ConversaRecusada, conversar
 from rpg.estado import Estado
 from rpg.npcs import NPCS
@@ -27,7 +27,7 @@ def mostrar_status(estado: Estado):
     print(f"Moedas: {estado.moedas} | Itens: {estado.inventario} | Missões: {estado.missoes}")
 
 
-def deixar(estado: Estado):
+def deixar(estado: Estado, modelo=None) -> bool:
     if estado.local_atual is None:
         print("Não há visita ativa.")
         return
@@ -45,13 +45,27 @@ def deixar(estado: Estado):
         visitas = estado.status_visitas()
         mostrar_tempo(visitas)
         if visitas["noite"]:
-            print("A noite chegou. O dragão se aproxima!")
             desfecho = estado.resolver_final()
-            print(f"\n=== FIM DE JOGO: {desfecho['titulo']} ===")
-            print(desfecho["descricao"])
-            print("VITÓRIA!" if desfecho["vitoria"] else "DERROTA!")
-            return True
-        return False
+            print(f"\n=== A NOITE CHEGOU: {desfecho['titulo']} ===")
+            if modelo is not None:
+                try:
+                    narrador = cadeia_final(modelo)
+                    fluxo = narrador.stream({
+                        "resultado_texto": "VITÓRIA" if desfecho["vitoria"] else "DERROTA",
+                        "motivo": desfecho["descricao"],
+                        "inventario": estado.inventario or "nenhum item",
+                        "visitados": ", ".join(visitas["locais_visitados"]) or "nenhum",
+                        "missoes": estado.missoes or "nenhuma",
+                        "historico": estado.formatar_historico(),
+                    })
+                    for chunk in fluxo:
+                        if chunk.text:
+                            print(chunk.text, end="", flush=True)
+                    print()
+                except Exception:
+                    print(desfecho["descricao"])
+                print("\n>>> VITÓRIA!" if desfecho["vitoria"] else "\n>>> DERROTA!")
+                return True
 
 
 # Inicia o loop interativo no terminal para conversar com os NPCs, trocar de personagem, consultar status e processar falas.
@@ -83,7 +97,7 @@ def main():
         elif fala == "/npc" or fala.startswith("/npc "):
             print(estado.iniciar_visita(fala.removeprefix("/npc").strip().lower()))
         elif fala == "/deixar":
-            if deixar(estado):
+            if deixar(estado, modelo):
                 break
         elif fala.startswith("/"):
             print("Comando desconhecido.")
